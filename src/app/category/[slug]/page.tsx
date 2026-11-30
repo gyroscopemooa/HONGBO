@@ -29,13 +29,13 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 
 export default async function CategoryPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const raw = await searchParams;
   const legacy = legacyServiceField(slug);
-  if (legacy) redirect(buildHref("/category/services", { ...(parseListParams(await searchParams)), page: undefined, sort: undefined, service: legacy, price: undefined }));
+  if (legacy) redirect(buildHref("/category/services", { ...(parseListParams(raw)), page: undefined, sort: undefined, service: legacy, price: undefined, rankDate: typeof raw.rankDate === "string" ? raw.rankDate : undefined }));
   if (!isCategorySlug(slug)) notFound();
   const c = CATEGORY_MAP[slug];
-  const raw = await searchParams;
   const p = parseListParams(raw);
-  if (slug === "services" && isIndependentService(p.service)) redirect(buildHref(`/category/${p.service}`, { region: p.region, sort: p.sort === "latest" ? undefined : p.sort, price: p.price, page: p.page > 1 ? p.page : undefined }));
+  if (slug === "services" && isIndependentService(p.service)) redirect(buildHref(`/category/${p.service}`, { region: p.region, sort: p.sort === "latest" ? undefined : p.sort, price: p.price, page: p.page > 1 ? p.page : undefined, rankDate: typeof raw.rankDate === "string" ? raw.rankDate : undefined }));
   const today = koreaDate();
   const date = rankingDate(raw.rankDate, today);
   const { start, end } = rankingBounds(date);

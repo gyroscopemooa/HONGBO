@@ -128,10 +128,11 @@ export async function ListView({
           </details>
         </section>
       )}
-      {top}
+      {!ranking && top}
       <div className={ranking ? "grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_280px]" : undefined}>
         {ranking && <aside className="min-w-0 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1">{ranking}</aside>}
         <div className={ranking ? "min-w-0 lg:col-start-1 lg:row-start-1" : undefined}>
+      {ranking && top}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Link href={href({ sort: undefined, page: undefined })} className={tab(params.sort === "latest")}>

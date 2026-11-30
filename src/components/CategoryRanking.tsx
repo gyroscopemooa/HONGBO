@@ -15,7 +15,7 @@ export function CategoryRanking({ title, entries, today, date, basePath, params,
   const [index, setIndex] = useState(0);
   const count = Math.min(entries?.length ?? 0, 5);
   useEffect(() => {
-    if (open || count < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (open || count < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches || window.matchMedia("(min-width: 1024px)").matches) return;
     const timer = window.setInterval(() => setIndex(i => (i + 1) % count), 3500);
     return () => window.clearInterval(timer);
   }, [open, count]);
@@ -29,7 +29,7 @@ export function CategoryRanking({ title, entries, today, date, basePath, params,
       <button type="button" aria-expanded={open} aria-controls="category-ranking-details" onClick={() => setOpen(v => !v)} className="flex w-full min-w-0 items-center gap-2 text-left lg:hidden">
         <Trophy size={16} className="shrink-0 text-brand" aria-hidden />
         <span className="shrink-0 text-xs font-extrabold">{label} 인기</span>
-        {!open && <span className="min-w-0 flex-1 truncate text-sm">{preview ? (index + 1) + ". " + preview.title : entries === null ? "조회 불가" : "집계 중"}</span>}
+        {!open && <span className="min-w-0 flex-1 truncate text-sm">{preview ? (index + 1) + ". " + preview.title : entries === null ? "조회 불가" : date === today ? "집계 중" : "집계된 글 없음"}</span>}
         <ChevronDown size={16} className={cn("ml-auto shrink-0 transition-transform", open && "rotate-180")} aria-hidden />
       </button>
       <div id="category-ranking-details" className={cn("mt-3 lg:block", open ? "block" : "hidden")}>
