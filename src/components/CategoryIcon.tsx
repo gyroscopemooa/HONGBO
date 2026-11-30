@@ -1,6 +1,7 @@
 import {
   CalendarCheck,
   Camera,
+  Cpu,
   ClipboardCheck,
   HeartHandshake,
   HandHeart,
@@ -21,6 +22,7 @@ export const CATEGORY_ICONS: Record<CategorySlug | "all", LucideIcon> = {
   all: LayoutGrid,
   apps: Gamepad2,
   websites: Monitor,
+  "ai-services": Cpu,
   services: Handshake,
   photography: Camera,
   "psych-test": ClipboardCheck,

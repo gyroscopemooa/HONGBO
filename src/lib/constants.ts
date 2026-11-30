@@ -42,6 +42,7 @@ export const SITE = {
 export type CategorySlug =
   | "apps"
   | "websites"
+  | "ai-services"
   | "services"
   | "offline"
   | "products"
@@ -88,6 +89,16 @@ const ALL_CATEGORY_INFO: CategoryInfo[] = [
     desc: "웹서비스, 도구, 포트폴리오 사이트를 알려보세요.",
     color: "#14a38f",
     tint: "#e7f8f4",
+    defaultImage: "/defaults/websites.svg",
+  },
+  {
+    slug: "ai-services",
+    name: "AI 서비스",
+    short: "AI 서비스",
+    cta: "AI 서비스 이용하기",
+    desc: "AI 챗봇, 실시간 번역, 이미지·영상 생성, 업무 자동화 등 AI 기반 앱과 웹서비스를 소개하세요.",
+    color: "#5266c2",
+    tint: "#eef0ff",
     defaultImage: "/defaults/websites.svg",
   },
   {

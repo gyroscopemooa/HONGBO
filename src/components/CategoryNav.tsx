@@ -58,6 +58,7 @@ function GroupMenu({ label, pathname, items, linkCls }: { label: string; pathnam
 /** 데스크톱 카테고리 묶음 (비슷한 것끼리) */
 const CATEGORY_GROUPS = [
   { label: "앱·웹", slugs: ["apps", "websites"] },
+  { label: "AI 서비스", slugs: ["ai-services"] },
   { label: "서비스", slugs: ["services"] },
   { label: "촬영", slugs: ["photography"] },
   { label: "심리상담", slugs: ["counseling"] },

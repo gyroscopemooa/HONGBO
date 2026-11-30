@@ -167,6 +167,7 @@ const DRAFT_KEY = "hb_write_draft_v1";
 const TITLE_PLACEHOLDER: Record<CategorySlug, string> = {
   apps: "예) 하루 10분 습관 체크 앱",
   websites: "예) 무료 이미지 사이즈 변환 도구",
+  "ai-services": "예) 실시간 AI 번역 서비스",
   services: "예) 소상공인 무료 첫 상담",
   "photography": "예) 울산 야외 스냅 촬영",
   "psych-test": "예) 성격검사 및 결과 해석",
@@ -660,7 +661,7 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
                 <LinkInput
                   id="externalUrl"
                   label={
-                    specialty ? "문의·예약 링크" : f.category === "websites"
+                    specialty ? "문의·예약 링크" : f.category === "ai-services" ? "AI 서비스 주소" : f.category === "websites"
                       ? "사이트 주소"
                       : f.category === "services"
                         ? "서비스 주소"
@@ -808,7 +809,7 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
             <label className="flex cursor-pointer items-start gap-3">
               <input type="checkbox" checked={f.exclusiveOn} onChange={(e) => {
                   set("exclusiveOn", e.target.checked);
-                  if (e.target.checked && !f.exclusiveCode && !f.exclusiveUrl && !f.exclusiveHow) set("exclusiveMethod", f.category === "apps" ? "link" : f.category === "websites" || f.category === "services" ? "code" : "say");
+                  if (e.target.checked && !f.exclusiveCode && !f.exclusiveUrl && !f.exclusiveHow) set("exclusiveMethod", f.category === "apps" ? "link" : f.category === "websites" || f.category === "services" || f.category === "ai-services" ? "code" : "say");
                 }} className="mt-1.5 size-4 accent-[#d98e04]" />
               <span>
                 <span className="flex flex-wrap items-center gap-2 text-[16px] font-black tracking-[-0.03em] text-ink">
