@@ -23,6 +23,7 @@ interface Props {
   benefit?: string;
   /** 제목 아래에 넣을 추가 영역 (탭 등) */
   top?: React.ReactNode;
+  ranking?: React.ReactNode;
   /** 지역 정보가 있는 글만 보여주기 (지역별 페이지) */
   onlyWithRegion?: boolean;
   /** 검색어 (검색 페이지) */
@@ -41,6 +42,7 @@ export async function ListView({
   category,
   benefit,
   top,
+  ranking,
   onlyWithRegion,
   query,
   keepParams = {},
@@ -127,6 +129,9 @@ export async function ListView({
         </section>
       )}
       {top}
+      <div className={ranking ? "grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_280px]" : undefined}>
+        {ranking && <aside className="min-w-0 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1">{ranking}</aside>}
+        <div className={ranking ? "min-w-0 lg:col-start-1 lg:row-start-1" : undefined}>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Link href={href({ sort: undefined, page: undefined })} className={tab(params.sort === "latest")}>
@@ -173,7 +178,7 @@ export async function ListView({
         </>
       ) : (
         <>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+          <ul className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4", ranking ? "lg:grid-cols-3 xl:grid-cols-4" : "lg:grid-cols-4 xl:grid-cols-5")}>
             {items.map((p, i) => (
               <li key={p.id}>
                 <PostCard post={p} eager={i < 5} />
@@ -183,6 +188,8 @@ export async function ListView({
           <Pagination page={params.page} totalPages={totalPages} hrefFor={(n) => href({ page: n > 1 ? n : undefined })} />
         </>
       )}
+        </div>
+      </div>
     </div>
   );
 }

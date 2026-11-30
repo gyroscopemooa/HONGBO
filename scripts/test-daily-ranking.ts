@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { koreaDate, rankingDate, rankingBounds, collectRank, finishRanking, type DailyRankEntry, type RankPost } from "../src/lib/daily-ranking";
+assert.equal(koreaDate(new Date("2026-11-29T15:00:00Z")), "2026-11-30");
+assert.equal(rankingDate("2026-02-30", "2026-11-30"), "2026-11-30");
+assert.equal(rankingDate("2026-12-01", "2026-11-30"), "2026-11-30");
+assert.deepEqual(rankingBounds("2026-11-30"), { start: "2026-11-29T15:00:00.000Z", end: "2026-11-30T15:00:00.000Z" });
+const p: RankPost = { id: 1, title: "A", status: "active", category: "services", extra: { serviceField: "photography" } };
+const scores = new Map<number, DailyRankEntry>();
+collectRank(scores, { type: "external_click", post: p }, "photography");
+collectRank(scores, { type: "post_view", post: p }, "photography");
+collectRank(scores, { type: "external_click", post: p }, "services");
+collectRank(scores, { type: "external_click", post: { ...p, id: 2, status: "hidden" } }, "photography");
+assert.deepEqual(finishRanking(scores), [{ id: 1, title: "A", score: 4, clicks: 1, views: 1 }]);
+console.log("daily ranking tests passed");

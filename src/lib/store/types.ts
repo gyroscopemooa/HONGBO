@@ -2,6 +2,8 @@ import type { PlayConditionFilters } from "../play-conditions";
 import type { CategorySlug, ServiceField, ServicePriceFilter } from "../constants";
 import type { Ad, AdCreative, Banner, EventType, Notice, Post, PostInput, PostStatus, Profile, Report } from "../types";
 
+import type { DailyRankEntry } from "../daily-ranking";
+
 export type ListSort = "latest" | "published" | "popular";
 
 export interface ListQuery {
@@ -83,6 +85,7 @@ export interface Store {
   recordEvent(e: EventInput): Promise<void>;
   hasRecentEvent(type: EventType, postId: number, anonId: string, withinMinutes: number): Promise<boolean>;
   countRecentEvents(hours: number): Promise<number>;
+  dailyRanking(start: string, end: string, category: CategorySlug, service?: ServiceField): Promise<DailyRankEntry[]>;
   popularScores(hours: number, limit: number): Promise<Array<{ postId: number; score: number }>>;
 
   // ── profiles ──
