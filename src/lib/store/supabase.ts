@@ -1,3 +1,5 @@
+import { datePlus } from "../promotion-fields";
+import { koreaDate as promotionKoreaDate } from "../daily-ranking";
 import { isDuplicatePost } from "../post-duplicates";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -169,6 +171,16 @@ export const supabaseStore: Store = {
     if (q.priceFilter === "listed") qb = qb.not("price", "is", null);
     else if (q.priceFilter === "unlisted") qb = qb.is("price", null);
     else if (q.priceFilter) qb = qb.contains("extra", { servicePriceBand: q.priceFilter });
+    if (q.promotionField) qb = qb.eq("extra->>promotionField", q.promotionField);
+    if (q.saleKind) qb = qb.eq("extra->>saleKind", q.saleKind);
+    if (q.period) {
+      const today = promotionKoreaDate();
+      if (q.period === "ongoing") qb = qb.eq("extra->>promotionMode","ongoing");
+      else if (q.period === "limited") qb = qb.eq("extra->>promotionMode","limited").not("extra->>promotionEnd","is",null);
+      else if (q.period === "today") qb = qb.eq("extra->>promotionEnd",today);
+      else if (q.period === "ended") qb = qb.lt("extra->>promotionEnd",today);
+      else qb = qb.gte("extra->>promotionEnd",today).lte("extra->>promotionEnd",datePlus(today,7));
+    }
     if (q.region) qb = qb.eq("region", q.region);
       if (q.tag) qb = qb.contains("tags", [q.tag]);
     if (q.play && Object.values(q.play).some(Boolean)) qb = qb.contains("extra", {play:Object.fromEntries(Object.entries(q.play).filter(([,v])=>!!v))});
@@ -327,9 +339,11 @@ export const supabaseStore: Store = {
     }
   },
 
-  async incrementCounter(postId, kind) {
-    const { error } = await sb().rpc("bump_post_counter", { p_post_id: postId, p_kind: kind });
-    if (error) fail("posts.counter", error);
+  async recordPostEngagement(type, postId, anonId, userId) {
+    const { error } = await sb().rpc("record_post_engagement", {
+      p_type: type, p_post_id: postId, p_anonymous_id: anonId, p_user_id: userId,
+    });
+    if (error) fail("events.recordPostEngagement", error);
   },
 
   async recordEvent(e: EventInput) {
@@ -340,19 +354,6 @@ export const supabaseStore: Store = {
       user_id: e.userId ?? null,
     });
     if (error) fail("events.insert", error);
-  },
-
-  async hasRecentEvent(type: EventType, postId, anonId, withinMinutes) {
-    const since = iso(new Date(Date.now() - withinMinutes * 60_000));
-    const { count, error } = await sb()
-      .from("analytics_events")
-      .select("id", { count: "exact", head: true })
-      .eq("event_type", type)
-      .eq("post_id", postId)
-      .eq("anonymous_id", anonId)
-      .gte("created_at", since);
-    if (error) fail("events.recent", error);
-    return (count ?? 0) > 0;
   },
 
   async countRecentEvents(hours) {

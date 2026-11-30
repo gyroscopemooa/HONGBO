@@ -1,3 +1,5 @@
+import { matchesPromotionPeriod } from "../promotion-fields";
+import { koreaDate as promotionKoreaDate } from "../daily-ranking";
 import { matchesPlayConditions } from "../play-conditions";
 import { isDuplicatePost } from "../post-duplicates";
 import fs from "node:fs";
@@ -193,6 +195,9 @@ function matches(p: Post, q: ListQuery, now: number): boolean {
   if (q.category && category !== q.category) return false;
   if (q.service && resolveServiceField(category, legacyServiceField(p.category) ?? p.extra.serviceField) !== q.service) return false;
   if (q.priceFilter && (q.priceFilter === "listed" ? !p.price : q.priceFilter === "unlisted" ? !!p.price : p.extra.servicePriceBand !== q.priceFilter)) return false;
+  if (q.promotionField && p.extra.promotionField !== q.promotionField) return false;
+  if (q.saleKind && p.extra.saleKind !== q.saleKind) return false;
+  if (q.period && !matchesPromotionPeriod(p.extra, q.period, promotionKoreaDate(new Date(now)))) return false;
   if (q.region && p.region !== q.region) return false;
   if (q.tag && !p.tags.includes(q.tag)) return false;
   if (q.hasRegion && !p.region) return false;
@@ -376,12 +381,18 @@ export const localStore: Store = {
     return p ? clone(p) : null;
   },
 
-  async incrementCounter(postId, kind) {
+  async recordPostEngagement(type, postId, anonId, userId) {
     const db = load();
-    const p = db.posts.find((x) => x.id === postId);
-    if (!p) return;
-    if (kind === "view") p.viewCount++;
-    else p.clickCount++;
+    const now = Date.now();
+    const post = db.posts.find(p => p.id === postId);
+    if (!post || post.status !== "active" || (post.expiresAt && Date.parse(post.expiresAt) <= now) || (userId && post.authorId === userId)) return;
+    const since = new Date(now - (type === "post_view" ? 30 : 10) * 60_000).toISOString();
+    if (db.events.some(e => e.type === type && e.postId === postId && e.at >= since
+      && (e.anonId === anonId || (userId !== null && e.userId === userId)))) return;
+
+    if (type === "post_view") post.viewCount++;
+    else post.clickCount++;
+    db.events.push({ type, postId, anonId, userId, at: new Date(now).toISOString() });
     save(db);
   },
 
@@ -397,11 +408,6 @@ export const localStore: Store = {
     const cutoff = new Date(Date.now() - 7 * 86_400_000).toISOString();
     if (db.events.length > 5000) db.events = db.events.filter((x) => x.at >= cutoff).slice(-20000);
     save(db);
-  },
-
-  async hasRecentEvent(type, postId, anonId, withinMinutes) {
-    const since = new Date(Date.now() - withinMinutes * 60_000).toISOString();
-    return load().events.some((e) => e.type === type && e.postId === postId && e.anonId === anonId && e.at >= since);
   },
 
   async countRecentEvents(hours) {

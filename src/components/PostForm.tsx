@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { promotionFields, SALE_KINDS } from "@/lib/promotion-fields";
 import { PlayConditionsFields } from "./PlayConditionsFields";
 import { BodyBlocksEditor } from "./BodyBlocksEditor";
 import { EMPTY_PLAY_CONDITIONS, playBenefitValues, type PlayConditions } from "@/lib/play-conditions";
@@ -57,6 +58,11 @@ import { Modal } from "./Modal";
 import { PostCard } from "./PostCard";
 
 export interface FormState {
+  promotionField: string;
+  saleKind: string;
+  promotionMode: string;
+  promotionStart: string;
+  promotionEnd: string;
   bodyBlocks: BodyBlock[];
   bodyFormat?: "rich";
   play?: PlayConditions;
@@ -111,6 +117,7 @@ export interface FormState {
 }
 
 const EMPTY: FormState = {
+  promotionField: "", saleKind: "", promotionMode: "", promotionStart: "", promotionEnd: "",
   bodyBlocks: [],
   category: "",
   title: "",
@@ -167,6 +174,7 @@ const DRAFT_KEY = "hb_write_draft_v1";
 const TITLE_PLACEHOLDER: Record<CategorySlug, string> = {
   apps: "예) 하루 10분 습관 체크 앱",
   websites: "예) 무료 이미지 사이즈 변환 도구",
+  "ai-services": "예) 실시간 AI 번역 서비스",
   services: "예) 소상공인 무료 첫 상담",
   "photography": "예) 울산 야외 스냅 촬영",
   "psych-test": "예) 성격검사 및 결과 해석",
@@ -183,6 +191,7 @@ const TITLE_PLACEHOLDER: Record<CategorySlug, string> = {
 export function postToFormState(p: Post): FormState {
   return {
     ...EMPTY,
+    promotionField: p.extra.promotionField ?? "", saleKind: p.extra.saleKind ?? "", promotionMode: p.extra.promotionMode ?? "", promotionStart: p.extra.promotionStart ?? "", promotionEnd: p.extra.promotionEnd ?? "",
     category: resolveServiceCategory(p.category, p.extra.serviceField),
     serviceField: resolveServiceField(resolveServiceCategory(p.category, p.extra.serviceField), legacyServiceField(p.category) ?? p.extra.serviceField) ?? "other",
     servicePrice: p.extra.servicePrice == null ? "" : String(p.extra.servicePrice),
@@ -254,6 +263,7 @@ function toPayload(f: FormState) {
     tags: f.tags,
     contact: f.contactPublic ? f.contact : null,
     extra: {
+      promotionField: f.promotionField, saleKind: f.saleKind, promotionMode: f.promotionMode, promotionStart: f.promotionStart, promotionEnd: f.promotionEnd,
       addressDetail: f.addressDetail,
       bodyBlocks: f.bodyBlocks,
       bodyFormat: f.bodyFormat,
@@ -537,7 +547,7 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
                     role="radio"
                     aria-checked={active}
                     aria-label={c.name}
-                    onClick={() => setF(prev => ({ ...prev, category: c.slug, serviceField: c.slug === "services" && prev.category === "services" ? prev.serviceField : resolveServiceField(c.slug, undefined) ?? "other" }))}
+                    onClick={() => setF(prev => ({ ...prev, category: c.slug, promotionField: prev.category === c.slug ? prev.promotionField : "", saleKind: prev.category === c.slug ? prev.saleKind : "", serviceField: c.slug === "services" && prev.category === "services" ? prev.serviceField : resolveServiceField(c.slug, undefined) ?? "other" }))}
                     className={cn(
                       "flex items-center gap-2.5 rounded-xl border-2 px-3 py-3 text-left transition",
                       active ? "border-brand bg-brand-soft" : "border-line bg-white hover:border-[#c9ced9]",
@@ -557,6 +567,8 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
               </p>
             )}
             {cat && <p className="mt-3 text-[13px] text-muted">{cat.desc}</p>}
+            {Object.keys(promotionFields(f.category)).length > 0 && <div className="mt-3"><Field id="promotionField" label="하위 분류" optional error={errors.promotionField}><select id="promotionField" className="field" value={f.promotionField} onChange={e=>set("promotionField",e.target.value)}><option value="">선택 안 함</option>{Object.entries(promotionFields(f.category)).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></Field></div>}
+            {f.category === "products" && <div className="mt-3"><Field id="saleKind" label="판매 유형" optional error={errors.saleKind}><select id="saleKind" className="field" value={f.saleKind} onChange={e=>set("saleKind",e.target.value)}><option value="">선택 안 함</option>{Object.entries(SALE_KINDS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></Field></div>}
             <p className="mt-2 text-[13px]">
               <Link href={WRITING_GUIDE_PATH} target="_blank" className="font-semibold text-brand-dark underline">
                 홍보글 잘 쓰는 법 보기
@@ -660,7 +672,7 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
                 <LinkInput
                   id="externalUrl"
                   label={
-                    specialty ? "문의·예약 링크" : f.category === "websites"
+                    specialty ? "문의·예약 링크" : f.category === "ai-services" ? "AI 서비스 주소" : f.category === "websites"
                       ? "사이트 주소"
                       : f.category === "services"
                         ? "서비스 주소"
@@ -743,7 +755,7 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
                       <Field id="saleMethod" label="판매방법" optional error={errors.saleMethod} hint="구매자가 어떻게 주문하면 되는지 알려주세요.">
                         <input id="saleMethod" list="sale-method-options" value={f.saleMethod ?? ""} maxLength={80} onChange={(e) => set("saleMethod", e.target.value)} placeholder="예) 온라인 주문 · 직거래 · 문의 후 주문" className="field" />
                         <datalist id="sale-method-options">
-                          {["온라인 주문", "직거래", "매장 구매", "문의 후 주문", "예약 판매", "협의"].map(value => <option key={value} value={value} />)}
+                          {["온라인 주문", "직거래", "매장 구매", "문의 후 주문", "예약 판매", "공동구매", "펀딩", "협의"].map(value => <option key={value} value={value} />)}
                         </datalist>
                       </Field>
                     </div>
@@ -762,6 +774,8 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
         {/* 3. 기본 정보 */}
         {(f.play || f.tags.includes("놀러가자")) && <PlayConditionsFields value={f.play ?? {...EMPTY_PLAY_CONDITIONS}} onChange={value=>{set("play",value);set("benefits",playBenefitValues(value));}}/>}
         <SectionCard step={3} title="어떤 홍보인가요?" desc="짧고 분명할수록 눈에 잘 띄어요.">
+          <Field id="promotionMode" label="진행 기간" optional error={errors.promotionMode} hint="게시글 노출 기간과 별개입니다."><select id="promotionMode" className="field" value={f.promotionMode} onChange={e=>set("promotionMode",e.target.value)}><option value="">지정하지 않음</option><option value="ongoing">상시 진행</option><option value="limited">기간 한정</option></select></Field>
+          {f.promotionMode === "limited" && <div className="grid grid-cols-2 gap-3"><Field id="promotionStart" label="시작일" optional error={errors.promotionStart}><input id="promotionStart" type="date" className="field min-w-0" value={f.promotionStart} onChange={e=>set("promotionStart",e.target.value)}/></Field><Field id="promotionEnd" label="마감일" required error={errors.promotionEnd}><input id="promotionEnd" type="date" className="field min-w-0" value={f.promotionEnd} min={f.promotionStart || undefined} onChange={e=>set("promotionEnd",e.target.value)}/></Field></div>}
           <Field id="title" label="제목" required error={errors.title} counter={{ now: f.title.length, max: LIMITS.titleMax }}>
             <input
               id="title"
@@ -808,7 +822,7 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
             <label className="flex cursor-pointer items-start gap-3">
               <input type="checkbox" checked={f.exclusiveOn} onChange={(e) => {
                   set("exclusiveOn", e.target.checked);
-                  if (e.target.checked && !f.exclusiveCode && !f.exclusiveUrl && !f.exclusiveHow) set("exclusiveMethod", f.category === "apps" ? "link" : f.category === "websites" || f.category === "services" ? "code" : "say");
+                  if (e.target.checked && !f.exclusiveCode && !f.exclusiveUrl && !f.exclusiveHow) set("exclusiveMethod", f.category === "apps" ? "link" : f.category === "websites" || f.category === "services" || f.category === "ai-services" ? "code" : "say");
                 }} className="mt-1.5 size-4 accent-[#d98e04]" />
               <span>
                 <span className="flex flex-wrap items-center gap-2 text-[16px] font-black tracking-[-0.03em] text-ink">

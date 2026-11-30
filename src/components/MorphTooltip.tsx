@@ -59,7 +59,7 @@ export function MorphTooltip({
   const labRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const eng = useRef<Engine | null>(null);
 
-  if (!eng.current) {
+  if (eng.current === null) {
     eng.current = {
       reduce: false,
       TL: S(0, ...LEAD), TR: S(0, ...LEAD), TX: S(0, ...TAIL), A: S(0, ...SHOW),

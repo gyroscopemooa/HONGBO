@@ -13,6 +13,8 @@ function setup(rows) {
   const mocks = {
     'server-only': {}, '../post-duplicates': {isDuplicatePost: () => true},
     '../supabase/admin': {getAdminClient: () => ({from: () => query})}, '../ads': {},
+    '../promotion-fields': {}, '../daily-ranking': {},
+    '../constants': {resolveServiceCategory: category => category, resolveServiceField: () => undefined, legacyServiceField: () => undefined, isIndependentService: () => false},
   };
   const exports = {};
   new Function('require','exports',ts.transpileModule(fs.readFileSync('src/lib/store/supabase.ts','utf8'), {

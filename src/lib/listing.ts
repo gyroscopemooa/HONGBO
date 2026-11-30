@@ -1,3 +1,4 @@
+import { PERIOD_FILTERS, SALE_KINDS, own, type PeriodFilter } from "./promotion-fields";
 import { isServiceField, isServicePriceFilter, type ServiceField, type ServicePriceFilter } from "./constants";
 import { isRegion } from "./policy";
 import { cleanQuery, parsePositiveInt, pickFirst } from "./utils";
@@ -11,6 +12,9 @@ export interface ListParams {
   q: string;
   service?: ServiceField;
   price?: ServicePriceFilter;
+  field?: string;
+  sale?: string;
+  period?: PeriodFilter;
 }
 
 export function parseListParams(sp: SearchParams, defaultSort: ListParams["sort"] = "latest"): ListParams {
@@ -25,6 +29,9 @@ export function parseListParams(sp: SearchParams, defaultSort: ListParams["sort"
     q: cleanQuery(sp.q),
     service: isServiceField(service) ? service : undefined,
     price: isServicePriceFilter(price) ? price : undefined,
+    field: /^[a-z-]{1,30}$/.test(pickFirst(sp.field) ?? "") ? pickFirst(sp.field) : undefined,
+    sale: own(SALE_KINDS,pickFirst(sp.sale)) ? pickFirst(sp.sale) : undefined,
+    period: own(PERIOD_FILTERS,pickFirst(sp.period)) ? pickFirst(sp.period) as PeriodFilter : undefined,
   };
 }
 
