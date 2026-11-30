@@ -6,6 +6,7 @@ import { legacyServiceField, resolveServiceCategory, resolveServiceField, type C
 import { SEED_BANNERS, SEED_NOTICES, SEED_ORDER, SEED_POSTS, seedExternalUrl, seedImageUrl } from "@/data/seed";
 import { AD_BANNER_SLOTS, AD_PREMIUM_SLOTS, adEndsAt, isAdLive, nextFreeSlot, premiumCapacityError } from "../ads";
 import type { Ad, Banner, EventType, Notice, Post, Profile, Report } from "../types";
+import { collectRank, finishRanking, type DailyRankEntry } from "../daily-ranking";
 import type { EventInput, ListQuery, ListResult, NewReport, Stats, Store } from "./types";
 
 /**
@@ -406,6 +407,18 @@ export const localStore: Store = {
   async countRecentEvents(hours) {
     const since = new Date(Date.now() - hours * 3_600_000).toISOString();
     return load().events.filter((e) => (e.type === "post_view" || e.type === "external_click") && e.at >= since).length;
+  },
+
+  async dailyRanking(start, end, category, service) {
+    const db = load();
+    const posts = new Map(db.posts.map(p => [p.id, p]));
+    const scores = new Map<number, DailyRankEntry>();
+    const now = Date.now();
+    for (const e of db.events) {
+      if (e.at < start || e.at >= end || e.postId == null) continue;
+      collectRank(scores, { type: e.type, post: posts.get(e.postId) ?? null }, category, service, now);
+    }
+    return finishRanking(scores);
   },
 
   async popularScores(hours, limit) {

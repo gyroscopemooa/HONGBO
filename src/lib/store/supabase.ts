@@ -5,6 +5,7 @@ import { legacyServiceField, resolveServiceCategory, resolveServiceField, isInde
 import { getAdminClient } from "../supabase/admin";
 import { AD_BANNER_SLOTS, AD_PREMIUM_SLOTS, adEndsAt, isAdLive, nextFreeSlot, premiumCapacityError } from "../ads";
 import type { Ad, AdCreative, Banner, EventType, Notice, Post, PostExtra, PostInput, PostStatus, Profile, Report } from "../types";
+import { collectRank, finishRanking, type DailyRankEntry, type RankPost } from "../daily-ranking";
 import type { EventInput, ListResult, NewReport, Stats, Store } from "./types";
 
 /** Supabase(Postgres) 저장소 — 운영 환경용 */
@@ -363,6 +364,34 @@ export const supabaseStore: Store = {
       .gte("created_at", since);
     if (error) fail("events.count", error);
     return count ?? 0;
+  },
+
+  async dailyRanking(start, end, category, service) {
+    const scores = new Map<number, DailyRankEntry>();
+    const now = Date.now();
+    // Only server-side analytics reads; no anonymous or user identifiers are selected.
+    // Keyset pagination avoids the REST row cap and prevents omissions when new events arrive.
+    let lastId = 0;
+    for (;;) {
+      let qb = sb().from("analytics_events")
+        .select("id,event_type,posts!inner(id,title,category,extra,status,expires_at)")
+        .gte("created_at", start).lt("created_at", end)
+        .in("event_type", ["post_view", "external_click"])
+        .eq("posts.status", "active");
+      if (category === "services") qb = qb.in("posts.category", ["services", "occupational-therapy"]);
+      else if (isIndependentService(category)) qb = qb.in("posts.category", [category, "services"]);
+      else qb = qb.eq("posts.category", category);
+      const { data, error } = await qb.gt("id", lastId).order("id", { ascending: true }).limit(500);
+      if (error) fail("events.dailyRanking", error);
+      const rows = (data ?? []) as unknown as Array<{ id: number; event_type: string; posts: (RankPost & { expires_at: string | null }) | null }>;
+      for (const row of rows) {
+        const p = row.posts;
+        collectRank(scores, { type: row.event_type, post: p ? { ...p, expiresAt: p.expires_at } : null }, category, service, now);
+      }
+      if (rows.length === 0) break;
+      lastId = Number(rows[rows.length - 1].id);
+    }
+    return finishRanking(scores);
   },
 
   async popularScores(hours, limit) {
