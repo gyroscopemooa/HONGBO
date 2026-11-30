@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { legacyServiceField, resolveServiceCategory, resolveServiceField, isIndependentService, type CategorySlug } from "../constants";
 import { getAdminClient } from "../supabase/admin";
 import { AD_BANNER_SLOTS, AD_PREMIUM_SLOTS, adEndsAt, isAdLive, nextFreeSlot, premiumCapacityError } from "../ads";
-import type { Ad, AdCreative, Banner, EventType, Notice, Post, PostExtra, PostInput, PostStatus, Profile, Report } from "../types";
+import type { Ad, AdCreative, Banner, Notice, Post, PostExtra, PostInput, PostStatus, Profile, Report } from "../types";
 import { collectRank, finishRanking, type DailyRankEntry, type RankPost } from "../daily-ranking";
 import type { EventInput, ListResult, NewReport, Stats, Store } from "./types";
 
