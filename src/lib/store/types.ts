@@ -1,3 +1,4 @@
+import type { PeriodFilter } from "../promotion-fields";
 import type { PlayConditionFilters } from "../play-conditions";
 import type { CategorySlug, ServiceField, ServicePriceFilter } from "../constants";
 import type { Ad, AdCreative, Banner, EventType, Notice, Post, PostInput, PostStatus, Profile, Report } from "../types";
@@ -9,6 +10,9 @@ export type ListSort = "latest" | "published" | "popular";
 export interface ListQuery {
   category?: CategorySlug;
   service?: ServiceField;
+  promotionField?: string;
+  saleKind?: string;
+  period?: PeriodFilter;
   priceFilter?: ServicePriceFilter;
   /** 제목/한 줄 소개/상세 설명/태그 검색 */
   q?: string;
@@ -81,9 +85,8 @@ export interface Store {
   findActiveDuplicate(authorId: string, input: PostInput, excludeId?: number): Promise<Post | null>;
 
   // ── analytics ──
-  incrementCounter(postId: number, kind: "view" | "click"): Promise<void>;
+  recordPostEngagement(type: "post_view" | "external_click", postId: number, anonId: string, userId: string | null): Promise<void>;
   recordEvent(e: EventInput): Promise<void>;
-  hasRecentEvent(type: EventType, postId: number, anonId: string, withinMinutes: number): Promise<boolean>;
   countRecentEvents(hours: number): Promise<number>;
   dailyRanking(start: string, end: string, category: CategorySlug, service?: ServiceField): Promise<DailyRankEntry[]>;
   popularScores(hours: number, limit: number): Promise<Array<{ postId: number; score: number }>>;

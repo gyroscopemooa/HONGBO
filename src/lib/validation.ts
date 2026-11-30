@@ -1,3 +1,4 @@
+import { promotionFields, own, SALE_KINDS, validDate } from "./promotion-fields";
 import { PLAY_KINDS, playBenefitValues } from "./play-conditions";
 import { playConditionsSchema } from "./play-conditions-validation";
 import { z } from "zod";
@@ -61,6 +62,11 @@ const rawSchema = z.object({
   contact: str(400),
   extra: z
     .object({
+      promotionField: str(40),
+      saleKind: str(40),
+      promotionMode: str(20),
+      promotionStart: str(10),
+      promotionEnd: str(10),
       addressDetail: str(120),
       bodyBlocks: z.array(z.object({ id: z.string().min(1).max(64), type: z.enum(["text", "image", "youtube"]), value: z.string().max(LIMITS.descMax), caption: z.string().max(120).optional() })).max(LIMITS.bodyBlocksMax).optional(),
       bodyFormat: z.literal("rich").optional(),
@@ -148,6 +154,28 @@ export function parsePostInput(raw: unknown): ParseResult {
 
   // --- 링크 ---
   const extra: PostExtra = {};
+  const field = blankToNull(v.extra.promotionField);
+  if (field) {
+    if (own(promotionFields(category), field)) extra.promotionField = field;
+    else errors.promotionField = "하위 분류를 확인해주세요.";
+  }
+  const sale = blankToNull(v.extra.saleKind);
+  if (category === "products" && sale) {
+    if (own(SALE_KINDS, sale)) extra.saleKind = sale;
+    else errors.saleKind = "판매 유형을 확인해주세요.";
+  }
+  const mode = blankToNull(v.extra.promotionMode);
+  const start = blankToNull(v.extra.promotionStart);
+  const end = blankToNull(v.extra.promotionEnd);
+  if (mode === "ongoing") extra.promotionMode = mode;
+  else if (mode === "limited") {
+    extra.promotionMode = mode;
+    if (start && !validDate(start)) errors.promotionStart = "올바른 시작일을 입력해주세요.";
+    else if (start) extra.promotionStart = start;
+    if (!end || !validDate(end)) errors.promotionEnd = "마감일을 입력해주세요.";
+    else if (start && start > end) errors.promotionEnd = "마감일은 시작일 이후여야 합니다.";
+    else extra.promotionEnd = end;
+  } else if (mode) errors.promotionMode = "진행 기간을 확인해주세요.";
   const bodyBlocks: NonNullable<PostExtra["bodyBlocks"]> = [];
   let bodyTextLength = v.extra.bodyFormat === "rich" ? 0 : description.length;
   let bodyImages = 0;

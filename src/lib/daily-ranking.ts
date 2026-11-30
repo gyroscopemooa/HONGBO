@@ -16,6 +16,39 @@ export function rankingBounds(date: string) {
   const start = new Date(date + "T00:00:00+09:00");
   return { start: start.toISOString(), end: new Date(start.getTime() + 86400000).toISOString() };
 }
+export const RANK_PERIODS = {
+  today: "오늘",
+  week: "일주일",
+  month: "한 달",
+  halfYear: "6개월",
+  year: "1년",
+  all: "전체",
+} as const;
+export type RankPeriod = keyof typeof RANK_PERIODS;
+
+export function rankingPeriod(value: unknown): RankPeriod {
+  return typeof value === "string" && Object.hasOwn(RANK_PERIODS, value) ? value as RankPeriod : "today";
+}
+
+export function rankingPeriodBounds(period: RankPeriod, today = koreaDate()) {
+  const { start, end } = rankingBounds(today);
+  if (period === "today") return { start, end };
+  if (period === "all") return { start: "2000-01-01T00:00:00.000Z", end };
+
+  const first = new Date(today + "T00:00:00Z");
+  if (period === "week") {
+    first.setUTCDate(first.getUTCDate() - 6);
+  } else {
+    const months = { month: 1, halfYear: 6, year: 12 }[period];
+    const day = first.getUTCDate();
+    first.setUTCDate(1);
+    first.setUTCMonth(first.getUTCMonth() - months);
+    const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+    first.setUTCDate(Math.min(day, lastDay));
+  }
+  return { start: rankingBounds(first.toISOString().slice(0, 10)).start, end };
+}
+
 export function collectRank(scores: Map<number, DailyRankEntry>, event: RankEvent, category: CategorySlug, service?: ServiceField, now = Date.now()) {
   const p = event.post;
   if (!p || p.status !== "active" || (p.expiresAt && new Date(p.expiresAt).getTime() <= now)) return;

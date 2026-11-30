@@ -42,3 +42,13 @@ test("invalid fields and prices are rejected; other categories discard service d
   assert.equal(r.data.extra.serviceField, undefined);
   assert.equal(r.data.extra.specialtyType, undefined);
 });
+
+test("AI services is an independent online category with a required URL", () => {
+  assert.ok(CATEGORIES.some(c => c.slug === "ai-services"));
+  const r = parsePostInput({ ...base, category: "ai-services" });
+  assert.ok(r.ok);
+  assert.equal(r.data.category, "ai-services");
+  assert.equal(r.data.externalUrl, base.externalUrl);
+  assert.equal(r.data.extra.serviceField, undefined);
+  assert.equal(parsePostInput({ ...base, category: "ai-services", externalUrl: "" }).ok, false);
+});

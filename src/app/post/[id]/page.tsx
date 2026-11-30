@@ -1,3 +1,4 @@
+import { promotionFieldLabel, promotionPeriodLabel, SALE_KINDS, own } from "@/lib/promotion-fields";
 import { PostComments } from "@/components/PostComments";
 import { PlayVisitGuide } from "@/components/PlayVisitGuide";
 import { PostLocationMap } from "@/components/PostLocationMap";
@@ -134,6 +135,11 @@ export default async function PostDetailPage({ params, searchParams }: Props) {
   if (post.extra.specialtyType) rows.push({ icon: <Info size={15} />, k: specialty?.kindLabel ?? "서비스 종류", v: post.extra.specialtyType });
   if (post.extra.specialtyDuration) rows.push({ icon: <CalendarClock size={15} />, k: specialty?.durationLabel ?? "소요 시간·제공 내용", v: post.extra.specialtyDuration });
   if (post.extra.specialtyProvider) rows.push({ icon: <UserRound size={15} />, k: specialty?.providerLabel ?? "제공자 자격·소속", v: post.extra.specialtyProvider });
+  const promotionField = promotionFieldLabel(post.category,post.extra.promotionField);
+  if (promotionField) rows.push({ icon: <Info size={15} />, k: "하위 분류", v: promotionField });
+  if (own(SALE_KINDS,post.extra.saleKind)) rows.push({ icon: <Info size={15} />, k: "판매 유형", v: SALE_KINDS[post.extra.saleKind as keyof typeof SALE_KINDS] });
+  if (post.extra.promotionMode === "ongoing") rows.push({ icon: <CalendarClock size={15} />, k: "진행 기간", v: "상시 진행" });
+  else if (post.extra.promotionEnd) rows.push({ icon: <CalendarClock size={15} />, k: "진행 기간", v: [post.extra.promotionStart,post.extra.promotionEnd].filter(Boolean).join(" ~ ") + (promotionPeriodLabel(post.extra) ? " ("+promotionPeriodLabel(post.extra)+")" : "") });
   if (post.extra.period) rows.push({ icon: <CalendarClock size={15} />, k: "모집/행사 기간", v: post.extra.period });
   if (post.address) rows.push({ icon: <MapPin size={15} />, k: "주소", v: [post.address, post.extra.addressDetail].filter(Boolean).join(" ") });
   if (post.category === "products" && post.extra.deliveryMethod) rows.push({ icon: <Info size={15} />, k: "배송방법", v: post.extra.deliveryMethod });

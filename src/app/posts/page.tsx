@@ -13,7 +13,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     title,
     description: "앱, 웹사이트, 서비스, 가게, 상품, 콘텐츠까지 — 무료 홍보 사이트 더홍보에 올라온 모든 홍보글을 한곳에서 둘러보세요.",
     alternates: {
-      canonical: buildHref("/posts", { sort: p.sort === "latest" ? undefined : p.sort, region: p.region, page: p.page > 1 ? p.page : undefined }),
+      canonical: buildHref("/posts", { sort: p.sort === "latest" ? undefined : p.sort, region: p.region, period: p.period, page: p.page > 1 ? p.page : undefined }),
     },
   };
 }

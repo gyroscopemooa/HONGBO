@@ -1,5 +1,7 @@
 "use client";
 
+import { promotionFieldLabel, promotionPeriodLabel } from "@/lib/promotion-fields";
+
 import { SHOW_POST_SOCIAL } from "@/lib/features";
 import Link from "next/link";
 import { Eye, MapPin, MessageCircle, ThumbsUp } from "lucide-react";
@@ -18,31 +20,97 @@ import { PostImage } from "./PostImage";
 const CARD_SIZES = "(min-width:1024px) 190px, (min-width:640px) 30vw, 46vw";
 
 const HIDE_KEY = "hb-hidden-posts-until";
+// Dust Delete의 shared tokens.css --spring-soft와 동일한 값입니다.
 const DUST_SPRING = { stiffness: 260, damping: 24 };
 const SEOUL_DATE = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
 
 function hiddenToday(postId: string) {
-  try { const saved: Record<string, string> = JSON.parse(localStorage.getItem(HIDE_KEY) ?? "{}"); return saved[postId] === SEOUL_DATE(); } catch { return false; }
+  try {
+    const saved: Record<string, string> = JSON.parse(localStorage.getItem(HIDE_KEY) ?? "{}");
+    return saved[postId] === SEOUL_DATE();
+  } catch {
+    return false;
+  }
 }
+
 function rememberHiddenToday(postId: string) {
-  try { const saved: Record<string, string> = JSON.parse(localStorage.getItem(HIDE_KEY) ?? "{}"); localStorage.setItem(HIDE_KEY, JSON.stringify({ ...saved, [postId]: SEOUL_DATE() })); } catch { /* 이번 화면에서만 숨김 */ }
+  try {
+    const saved: Record<string, string> = JSON.parse(localStorage.getItem(HIDE_KEY) ?? "{}");
+    localStorage.setItem(HIDE_KEY, JSON.stringify({ ...saved, [postId]: SEOUL_DATE() }));
+  } catch {
+    // 저장 공간을 쓸 수 없는 환경에서는 이번 화면에서만 숨깁니다.
+  }
 }
+
 function DustDismissButton({ postId, title, thumbnailRef, onDone }: { postId: string; title: string; thumbnailRef: RefObject<HTMLDivElement | null>; onDone: () => void }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null); const frameRef = useRef<number | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const frameRef = useRef<number | null>(null);
+
   useEffect(() => () => { if (frameRef.current) cancelAnimationFrame(frameRef.current); }, []);
+
   const dismiss = () => {
     if (!window.confirm(`“${title}” 홍보를 오늘은 보지 않을까요?\n내일 다시 표시됩니다.`)) return;
-    rememberHiddenToday(postId); const host = thumbnailRef.current; const canvas = canvasRef.current;
-    if (!host || !canvas || matchMedia("(prefers-reduced-motion: reduce)").matches) { onDone(); return; }
-    const rect = host.getBoundingClientRect(); const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.max(1, Math.round(rect.width * ratio)); canvas.height = Math.max(1, Math.round(rect.height * ratio)); canvas.style.width = `${rect.width}px`; canvas.style.height = `${rect.height}px`; canvas.style.opacity = "1";
-    const ctx = canvas.getContext("2d"); if (!ctx) { onDone(); return; } ctx.scale(ratio, ratio);
-    const dots = Array.from({ length: Math.min(1200, Math.max(260, Math.round(rect.width * rect.height / 18))) }, () => { const x = Math.random() * rect.width; const y = Math.random() * rect.height; return { x, y, delay: ((rect.width - x) / rect.width) * 260 + Math.random() * 90, vx: -(55 + Math.random() * 165), vy: -(20 + Math.random() * 90), color: Math.random() > .66 ? "240,79,74" : Math.random() > .5 ? "255,255,255" : "58,62,71" }; });
+    rememberHiddenToday(postId);
+    const host = thumbnailRef.current;
+    const canvas = canvasRef.current;
+    if (!host || !canvas || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      onDone();
+      return;
+    }
+
+    const rect = host.getBoundingClientRect();
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.round(rect.width * ratio));
+    canvas.height = Math.max(1, Math.round(rect.height * ratio));
+    canvas.style.width = `${rect.width}px`;
+    canvas.style.height = `${rect.height}px`;
+    canvas.style.opacity = "1";
+    const ctx = canvas.getContext("2d");
+    if (!ctx) { onDone(); return; }
+    ctx.scale(ratio, ratio);
+
+    // Dust Delete 원본과 같은 흐름: 우측 입자부터 차례로 왼쪽 위로 흩어집니다.
+    const dots = Array.from({ length: Math.min(1200, Math.max(260, Math.round(rect.width * rect.height / 18))) }, () => {
+      const x = Math.random() * rect.width;
+      const y = Math.random() * rect.height;
+      return {
+        x, y, startX: x, startY: y,
+        delay: ((rect.width - x) / rect.width) * 260 + Math.random() * 90,
+        vx: -(55 + Math.random() * 165), vy: -(20 + Math.random() * 90),
+        color: Math.random() > 0.66 ? "240,79,74" : Math.random() > 0.5 ? "255,255,255" : "58,62,71",
+      };
+    });
     const started = performance.now();
-    const draw = (now: number) => { const elapsed = now - started; ctx.clearRect(0, 0, rect.width, rect.height); for (const dot of dots) { const age = Math.max(0, elapsed - dot.delay); const progress = Math.min(1, age / 650); if (!progress) continue; const drift = age / 1000; ctx.fillStyle = `rgba(${dot.color},${1 - progress})`; ctx.fillRect(dot.x + dot.vx * drift + Math.sin(age / 90 + dot.y) * 5 * drift, dot.y + dot.vy * drift + 50 * drift * drift, 2, 2); } if (elapsed < 860) frameRef.current = requestAnimationFrame(draw); else onDone(); };
-    host.style.transition = `opacity 860ms cubic-bezier(.22,1,.36,1), transform ${Math.round(1000 / DUST_SPRING.damping * DUST_SPRING.stiffness / 26)}ms cubic-bezier(.22,1,.36,1)`; host.style.opacity = "0"; host.style.transform = "scale(.985)"; frameRef.current = requestAnimationFrame(draw);
+    const duration = 860;
+    const draw = (now: number) => {
+      const elapsed = now - started;
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      for (const dot of dots) {
+        const age = Math.max(0, elapsed - dot.delay);
+        const progress = Math.min(1, age / 650);
+        if (progress === 0) continue;
+        const drift = age / 1000;
+        const alpha = 1 - progress;
+        ctx.fillStyle = `rgba(${dot.color},${alpha})`;
+        ctx.fillRect(dot.startX + dot.vx * drift + Math.sin(age / 90 + dot.startY) * 5 * drift, dot.startY + dot.vy * drift + 50 * drift * drift, 2, 2);
+      }
+      if (elapsed < duration) frameRef.current = requestAnimationFrame(draw);
+      else onDone();
+    };
+    host.style.transition = `opacity 860ms cubic-bezier(.22,1,.36,1), transform ${Math.round(1000 / DUST_SPRING.damping * DUST_SPRING.stiffness / 26)}ms cubic-bezier(.22,1,.36,1)`;
+    host.style.opacity = "0";
+    host.style.transform = "scale(.985)";
+    frameRef.current = requestAnimationFrame(draw);
   };
-  return <><canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 z-20 size-full opacity-0" /><button type="button" onClick={dismiss} aria-label={`${title} 오늘 안 보기`} title="오늘 안 보기" className="absolute right-1.5 top-1.5 z-30 grid size-7 place-items-center rounded-full bg-white/95 text-lg font-medium leading-none text-ink-2 shadow-sm transition-[transform,background-color] duration-200 hover:scale-110 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">×</button></>;
+
+  return (
+    <>
+      <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 z-20 size-full opacity-0" />
+      <button type="button" onClick={dismiss} aria-label={`${title} 오늘 안 보기`} title="오늘 안 보기" className="absolute right-1.5 top-1.5 z-30 grid size-7 place-items-center rounded-full bg-white/95 text-lg font-medium leading-none text-ink-2 shadow-sm transition-[transform,background-color] duration-200 hover:scale-110 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+        ×
+      </button>
+    </>
+  );
 }
 
 /** 모든 카테고리가 공유하는 홍보 카드 (대표 이미지 / 제목 / 한 줄 소개 / 카테고리 / 지역) */
@@ -99,6 +167,8 @@ export function PostCard({ post, eager = false, preview = false, ad = false, ran
         <div className="flex min-w-0 items-center justify-between gap-1 overflow-hidden">
           <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
             <CategoryBadge slug={post.category} className="whitespace-nowrap !text-[10.5px]" />
+            {promotionPeriodLabel(post.extra) && <span className="shrink-0 text-[10.5px] font-semibold text-ink-2">{promotionPeriodLabel(post.extra)}</span>}
+            {promotionFieldLabel(post.category,post.extra.promotionField) && <span className="truncate text-[10.5px] text-muted">{promotionFieldLabel(post.category,post.extra.promotionField)}</span>}
             {post.category === "services" && isServiceField(post.extra.serviceField) && <span className="truncate text-[10.5px] font-semibold text-muted">{SERVICE_FIELDS[post.extra.serviceField].name}</span>}
             {SHOW_POST_SOCIAL && <>
               <span className="inline-flex shrink-0 items-center gap-0.5 text-[10.5px] text-muted" aria-label={`좋아요 ${post.likeCount ?? 0}개`}>

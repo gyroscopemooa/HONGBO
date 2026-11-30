@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { BENEFITS, CATEGORIES } from "@/lib/constants";
+import { buildHref } from "@/lib/listing";
 import { cn } from "@/lib/utils";
 import { CategoryIcon } from "./CategoryIcon";
 
@@ -12,7 +13,7 @@ import { CategoryIcon } from "./CategoryIcon";
 function GroupMenu({ label, pathname, items, linkCls }: { label: string; pathname: string; items: Array<[string, string]>; linkCls: (active: boolean) => string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const active = items.some(([href]) => pathname.startsWith(href));
+  const active = items.some(([href]) => pathname === href.split("?")[0]);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 경로 변경 시 메뉴 닫기
   useEffect(() => setOpen(false), [pathname]);
@@ -44,7 +45,7 @@ function GroupMenu({ label, pathname, items, linkCls }: { label: string; pathnam
               key={href}
               href={href}
               role="menuitem"
-              className={cn("block rounded-lg px-3 py-2 text-[14px] font-semibold hover:bg-soft", pathname.startsWith(href) ? "text-brand" : "text-ink-2")}
+              className={cn("block rounded-lg px-3 py-2 text-[14px] font-semibold hover:bg-soft", pathname === href.split("?")[0] ? "text-brand" : "text-ink-2")}
             >
               {label}
             </Link>
@@ -58,6 +59,7 @@ function GroupMenu({ label, pathname, items, linkCls }: { label: string; pathnam
 /** 데스크톱 카테고리 묶음 (비슷한 것끼리) */
 const CATEGORY_GROUPS = [
   { label: "앱·웹", slugs: ["apps", "websites"] },
+  { label: "AI 서비스", slugs: ["ai-services"] },
   { label: "서비스", slugs: ["services"] },
   { label: "촬영", slugs: ["photography"] },
   { label: "심리상담", slugs: ["counseling"] },
@@ -72,6 +74,10 @@ function NavInner() {
   const pathname = usePathname();
   const sp = useSearchParams();
   const sort = sp.get("sort");
+  const categoryHref = (slug: string) => buildHref(`/category/${slug}`, {
+    rankDate: sp.get("rankDate") ?? undefined,
+    rankPeriod: sp.get("rankPeriod") ?? undefined,
+  });
 
   const activeCat = pathname.startsWith("/category/")
     ? pathname.split("/")[2]
@@ -114,7 +120,7 @@ function NavInner() {
           {[...["photography", "counseling", "psych-test", "services"].flatMap(slug => CATEGORIES.filter(c => c.slug === slug)), ...CATEGORIES.filter(c => !["photography", "counseling", "psych-test", "services"].includes(c.slug))].map((c) => {
             const active = activeCat === c.slug;
             return (
-              <Link key={c.slug} href={`/category/${c.slug}`} className={linkCls(active)} aria-current={active ? "page" : undefined}>
+              <Link key={c.slug} href={categoryHref(c.slug)} className={linkCls(active)} aria-current={active ? "page" : undefined}>
                 {c.name}
                 {underline(active)}
               </Link>
@@ -138,7 +144,7 @@ function NavInner() {
         {/* 데스크톱: 비슷한 카테고리끼리 묶은 드롭다운 */}
         <div className="hidden w-max shrink-0 items-center 2xl:flex">
           {CATEGORY_GROUPS.map((g) => (
-            g.slugs.length === 1 ? <Link key={g.label} href={`/category/${g.slugs[0]}`} className={linkCls(activeCat === g.slugs[0])} aria-current={activeCat === g.slugs[0] ? "page" : undefined}>{g.label}{underline(activeCat === g.slugs[0])}</Link> : <GroupMenu key={g.label} label={g.label} pathname={pathname} items={g.slugs.map((slug) => [`/category/${slug}`, CATEGORY_NAME[slug]] as [string, string])} linkCls={linkCls} />
+            g.slugs.length === 1 ? <Link key={g.label} href={categoryHref(g.slugs[0])} className={linkCls(activeCat === g.slugs[0])} aria-current={activeCat === g.slugs[0] ? "page" : undefined}>{g.label}{underline(activeCat === g.slugs[0])}</Link> : <GroupMenu key={g.label} label={g.label} pathname={pathname} items={g.slugs.map((slug) => [categoryHref(slug), CATEGORY_NAME[slug]] as [string, string])} linkCls={linkCls} />
           ))}
           <span className="mx-1 h-4 w-px shrink-0 bg-line" aria-hidden />
           <Link href="/benefit/exclusive" className={linkCls(pathname === "/benefit/exclusive")}>
@@ -150,9 +156,9 @@ function NavInner() {
         </div>
         <div className="flex w-max shrink-0 items-center 2xl:hidden">
           {extra.map(([href, label]) => (
-            <Link key={href} href={href} className={linkCls(pathname.startsWith(href))} aria-current={pathname.startsWith(href) ? "page" : undefined}>
+            <Link key={href} href={href} className={linkCls(pathname === href.split("?")[0])} aria-current={pathname === href.split("?")[0] ? "page" : undefined}>
               {label}
-              {underline(pathname.startsWith(href))}
+              {underline(pathname === href.split("?")[0])}
             </Link>
           ))}
           <span className="mx-1 h-4 w-px shrink-0 bg-line" aria-hidden />

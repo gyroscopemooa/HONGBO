@@ -1,3 +1,4 @@
+import { promotionFields, own, SALE_KINDS, PERIOD_FILTERS } from "@/lib/promotion-fields";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Flame, Clock, FilePlus, ChevronDown } from "lucide-react";
@@ -50,6 +51,9 @@ export async function ListView({
   emptyTitle,
 }: Props) {
   const isService = category === "services";
+  const fields = promotionFields(category);
+  const field = own(fields,params.field) ? params.field : undefined;
+  const sale = category === "products" ? params.sale : undefined;
   const hasPriceFilter = isServiceCategory(category);
   const popularMode = params.sort === "popular" ? await getPopularMode() : undefined;
   const { items, total } = await store.listPosts({
@@ -57,6 +61,7 @@ export async function ListView({
     category,
     service: isService ? params.service : undefined,
     priceFilter: hasPriceFilter ? params.price : undefined,
+    promotionField: field, saleKind: sale, period: params.period,
     benefit,
     q: query,
     region: params.region,
@@ -75,6 +80,7 @@ export async function ListView({
       region: params.region,
       service: isService ? params.service : undefined,
       price: hasPriceFilter ? params.price : undefined,
+      field, sale, period: params.period,
       ...patch,
     });
 
@@ -128,11 +134,16 @@ export async function ListView({
           </details>
         </section>
       )}
+      <section className="mb-4 flex flex-wrap items-center gap-2" aria-label="홍보 유형 및 기간 필터">
+        {Object.keys(fields).length > 0 && <details key={field ?? "field-all"} className="group relative"><summary className="flex cursor-pointer list-none items-center gap-1 rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold">{field ? fields[field] : "하위 분류 전체"}<ChevronDown size={14}/></summary><div className="absolute left-0 top-full z-20 mt-1 min-w-40 rounded-lg border border-line bg-white p-1 shadow-lg"><Link className={filterOption(!field)} href={href({field:undefined,page:undefined})}>전체</Link>{Object.entries(fields).map(([value,label])=><Link key={value} className={filterOption(field===value)} href={href({field:value,page:undefined})}>{label}</Link>)}</div></details>}
+        {category === "products" && <details key={sale ?? "sale-all"} className="group relative"><summary className="flex cursor-pointer list-none items-center gap-1 rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold">{sale && own(SALE_KINDS,sale) ? SALE_KINDS[sale as keyof typeof SALE_KINDS] : "판매 유형 전체"}<ChevronDown size={14}/></summary><div className="absolute left-0 top-full z-20 mt-1 min-w-36 rounded-lg border border-line bg-white p-1 shadow-lg"><Link className={filterOption(!sale)} href={href({sale:undefined,page:undefined})}>전체</Link>{Object.entries(SALE_KINDS).map(([value,label])=><Link key={value} className={filterOption(sale===value)} href={href({sale:value,page:undefined})}>{label}</Link>)}</div></details>}
+        <details key={params.period ?? "period-all"} className="group relative"><summary className="flex cursor-pointer list-none items-center gap-1 rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold">{params.period ? PERIOD_FILTERS[params.period] : "진행 기간 전체"}<ChevronDown size={14}/></summary><div className="absolute left-0 top-full z-20 mt-1 min-w-36 rounded-lg border border-line bg-white p-1 shadow-lg"><Link className={filterOption(!params.period)} href={href({period:undefined,page:undefined})}>전체</Link>{Object.entries(PERIOD_FILTERS).map(([value,label])=><Link key={value} className={filterOption(params.period===value)} href={href({period:value,page:undefined})}>{label}</Link>)}</div></details>
+      </section>
       {!ranking && top}
       <div className={ranking ? "grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_280px]" : undefined}>
-        {ranking && <aside className="min-w-0 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1">{ranking}</aside>}
-        <div className={ranking ? "min-w-0 lg:col-start-1 lg:row-start-1" : undefined}>
-      {ranking && top}
+        {ranking && <aside className="min-w-0 lg:sticky lg:top-24 order-2 lg:col-start-2 lg:row-start-1 lg:row-span-2">{ranking}</aside>}
+        {ranking && top && <div className="order-3 lg:col-start-1 lg:row-start-1">{top}</div>}
+        <div className={ranking ? "order-1 min-w-0 lg:col-start-1" : undefined}>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Link href={href({ sort: undefined, page: undefined })} className={tab(params.sort === "latest")}>

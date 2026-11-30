@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PLAY_PLACES } from "@/data/play";
-import { playPeriod, playStatus, koreanDay, sortPlayPlaces } from "@/lib/play";
+import { playPeriod, playStatus, koreanDay } from "@/lib/play";
 import { PlayEventStatus } from "@/components/PlayEventStatus";
 import { PlayVisual } from "@/components/PlayVisual";
 import { playPhoto } from "@/data/play-photos";

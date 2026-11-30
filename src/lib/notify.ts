@@ -1,5 +1,14 @@
 import "server-only";
 
+function notificationSender(): string {
+  const configured = process.env.NOTIFY_FROM?.trim();
+  const address = configured?.match(/<([^<>]+)>$/)?.[1] ?? configured;
+  if (address === "support@thehongbo.com" || address === "noreply@thehongbo.com") {
+    return `더홍보 <${address}>`;
+  }
+  return "더홍보 <noreply@thehongbo.com>";
+}
+
 /** 운영자에게 이메일 알림을 보냅니다. RESEND_API_KEY가 없으면 조용히 건너뛰고, 실패해도 접수에는 영향이 없습니다. */
 export async function notifyAdmin(subject: string, text: string): Promise<void> {
   const key = process.env.RESEND_API_KEY;
@@ -9,7 +18,7 @@ export async function notifyAdmin(subject: string, text: string): Promise<void> 
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: process.env.NOTIFY_FROM || "더홍보 <onboarding@resend.dev>", to: [to], subject, text }),
+      body: JSON.stringify({ from: notificationSender(), to: [to], subject, text }),
       signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) console.error("notify failed", res.status);
@@ -22,7 +31,7 @@ export async function notifyAdmin(subject: string, text: string): Promise<void> 
 export async function sendTestNotify(): Promise<{ ok: boolean; message: string }> {
   const key = process.env.RESEND_API_KEY;
   const to = (process.env.NOTIFY_EMAIL || process.env.ADMIN_EMAILS || "").split(",")[0]?.trim();
-  const from = process.env.NOTIFY_FROM || "더홍보 <onboarding@resend.dev>";
+  const from = notificationSender();
   if (!key) return { ok: false, message: "RESEND_API_KEY가 설정되지 않았어요. 시크릿을 넣고 재배포해주세요." };
   if (!to) return { ok: false, message: "받는 주소가 없어요. NOTIFY_EMAIL 또는 ADMIN_EMAILS를 설정해주세요." };
   try {
