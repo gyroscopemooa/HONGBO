@@ -1111,9 +1111,16 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
         </SectionCard>
 
         {/* 4. 이미지 */}
-        <SectionCard step={4} title="이미지를 올려주세요" desc="이미지는 자르지 않고 원본 해상도로 저장해요. 용량 압축은 적용되며, 목록에서만 16:9 썸네일로 보여요.">
-          <Field id="primaryImage" label="대표 이미지" error={errors.primaryImageUrl} hint="목록은 가운데를 기준으로 꽉 채우고, 상세·확대에서는 전체 사진을 보여줘요. 이전에 잘려 저장된 사진은 원본을 다시 올려주세요.">
+        <SectionCard step={4} title="이미지를 올려주세요" desc="JPG · PNG · WebP, 원본 파일당 최대 25MB. 해상도를 유지하며 1MB 이하를 목표로 압축해요. 저장 한도는 장당 4MB예요.">
+          <Field id="primaryImage" label="대표 이미지" error={errors.primaryImageUrl} hint="권장 비율 16:9 · 1200×675px 또는 1600×900px. 목록에는 중앙을 기준으로 16:9로 표시하고 상세에서는 전체 사진을 보여줘요.">
             <div className="max-w-[560px]"><ImageSlot keepOriginal value={f.primaryImageUrl} onChange={(u) => set("primaryImageUrl", u)} alt="대표 이미지 미리보기" onBusyChange={(b) => setBusyCount((n) => n + (b ? 1 : -1))} /></div>
+            {f.primaryImageUrl && (
+              <figure className="mt-3 max-w-[280px]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={f.primaryImageUrl} alt="목록 대표 이미지 미리보기" className="aspect-video w-full rounded-lg border border-line object-cover" />
+                <figcaption className="mt-1.5 text-xs text-muted">목록에서 보이는 영역 · 16:9</figcaption>
+              </figure>
+            )}
           </Field>
           <Field id="extraImages" label={`추가 이미지 (최대 ${LIMITS.extraImagesMax}장)`} optional error={errors.images} hint="‘대표로 설정’을 누르면 기존 대표 사진과 자리가 바뀌어요. 사진은 자르지 않고 원본 비율로 저장해요. (권장: 가로 1200px 이상)">
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">

@@ -69,12 +69,19 @@ export async function processImage(file: Blob, opts: ProcessOptions = {}): Promi
     throw new Error("본문 사진은 압축 후 350KB 이하여야 해요. 더 작은 사진을 선택해주세요.");
   }
   if (opts.keepOriginal && opts.preserveResolution) {
-    for (const quality of [0.9, 0.8, 0.7, 0.6]) {
-      const blob = await toBlob("image/webp", quality);
-      if (blob && blob.type === "image/webp" && blob.size <= LIMITS.uploadMaxBytes) return blob;
+    const targetBytes = 1024 * 1024;
+    let smallest: Blob | null = null;
+    for (const type of ["image/webp", "image/jpeg"]) {
+      for (const quality of [0.86, 0.78, 0.7, 0.6]) {
+        const blob = await toBlob(type, quality);
+        if (!blob || blob.type !== type) continue;
+        if (blob.size <= targetBytes) return blob;
+        if (!smallest || blob.size < smallest.size) smallest = blob;
+      }
+      // Keep WebP wherever the browser supports it to preserve transparency.
+      if (smallest) break;
     }
-    const jpg = await toBlob("image/jpeg", 0.8);
-    if (jpg && jpg.size <= LIMITS.uploadMaxBytes) return jpg;
+    if (smallest && smallest.size <= LIMITS.uploadMaxBytes) return smallest;
     throw new Error("원본 해상도를 유지한 파일이 4MB를 초과해요. 파일 용량을 줄여 다시 올려주세요. 이미지를 자동으로 자르거나 축소하지 않습니다.");
   }
   const webp = await toBlob("image/webp", 0.86);
