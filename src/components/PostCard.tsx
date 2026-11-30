@@ -1,5 +1,6 @@
-import { promotionFieldLabel, promotionPeriodLabel } from "@/lib/promotion-fields";
 "use client";
+
+import { promotionFieldLabel, promotionPeriodLabel } from "@/lib/promotion-fields";
 
 import { SHOW_POST_SOCIAL } from "@/lib/features";
 import Link from "next/link";

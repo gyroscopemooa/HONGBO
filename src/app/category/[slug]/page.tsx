@@ -40,7 +40,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const date = rankingDate(raw.rankDate, today);
   const { start, end } = rankingBounds(date);
   const ranks = await store.dailyRanking(start, end, slug, slug === "services" ? p.service : undefined).catch(() => null);
-  const rankParams = { sort: p.sort === "latest" ? undefined : p.sort, region: p.region, service: slug === "services" ? p.service : undefined, price: isServiceCategory(slug) ? p.price : undefined, page: p.page > 1 ? String(p.page) : undefined };
+  const rankParams = { sort: p.sort === "latest" ? undefined : p.sort, region: p.region, service: slug === "services" ? p.service : undefined, price: isServiceCategory(slug) ? p.price : undefined, field: p.field, sale: p.sale, period: p.period, page: p.page > 1 ? String(p.page) : undefined };
   return (
     <ListView
       basePath={`/category/${slug}`}

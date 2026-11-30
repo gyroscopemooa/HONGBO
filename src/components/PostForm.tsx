@@ -774,6 +774,8 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
         {/* 3. 기본 정보 */}
         {(f.play || f.tags.includes("놀러가자")) && <PlayConditionsFields value={f.play ?? {...EMPTY_PLAY_CONDITIONS}} onChange={value=>{set("play",value);set("benefits",playBenefitValues(value));}}/>}
         <SectionCard step={3} title="어떤 홍보인가요?" desc="짧고 분명할수록 눈에 잘 띄어요.">
+          <Field id="promotionMode" label="진행 기간" optional error={errors.promotionMode} hint="게시글 노출 기간과 별개입니다."><select id="promotionMode" className="field" value={f.promotionMode} onChange={e=>set("promotionMode",e.target.value)}><option value="">지정하지 않음</option><option value="ongoing">상시 진행</option><option value="limited">기간 한정</option></select></Field>
+          {f.promotionMode === "limited" && <div className="grid grid-cols-2 gap-3"><Field id="promotionStart" label="시작일" optional error={errors.promotionStart}><input id="promotionStart" type="date" className="field min-w-0" value={f.promotionStart} onChange={e=>set("promotionStart",e.target.value)}/></Field><Field id="promotionEnd" label="마감일" required error={errors.promotionEnd}><input id="promotionEnd" type="date" className="field min-w-0" value={f.promotionEnd} min={f.promotionStart || undefined} onChange={e=>set("promotionEnd",e.target.value)}/></Field></div>}
           <Field id="title" label="제목" required error={errors.title} counter={{ now: f.title.length, max: LIMITS.titleMax }}>
             <input
               id="title"
