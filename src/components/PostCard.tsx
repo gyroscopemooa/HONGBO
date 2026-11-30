@@ -1,3 +1,4 @@
+import { promotionFieldLabel, promotionPeriodLabel } from "@/lib/promotion-fields";
 "use client";
 
 import { SHOW_POST_SOCIAL } from "@/lib/features";
@@ -99,6 +100,8 @@ export function PostCard({ post, eager = false, preview = false, ad = false, ran
         <div className="flex min-w-0 items-center justify-between gap-1 overflow-hidden">
           <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
             <CategoryBadge slug={post.category} className="whitespace-nowrap !text-[10.5px]" />
+            {promotionPeriodLabel(post.extra) && <span className="shrink-0 text-[10.5px] font-semibold text-ink-2">{promotionPeriodLabel(post.extra)}</span>}
+            {promotionFieldLabel(post.category,post.extra.promotionField) && <span className="truncate text-[10.5px] text-muted">{promotionFieldLabel(post.category,post.extra.promotionField)}</span>}
             {post.category === "services" && isServiceField(post.extra.serviceField) && <span className="truncate text-[10.5px] font-semibold text-muted">{SERVICE_FIELDS[post.extra.serviceField].name}</span>}
             {SHOW_POST_SOCIAL && <>
               <span className="inline-flex shrink-0 items-center gap-0.5 text-[10.5px] text-muted" aria-label={`좋아요 ${post.likeCount ?? 0}개`}>

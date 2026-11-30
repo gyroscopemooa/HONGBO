@@ -238,6 +238,7 @@ export const SERVICE_FIELDS = {
   "home": {"name":"생활·출장","kindLabel":"작업 종류","kind":"예) 청소 · 수리 · 설치 · 이사","durationLabel":"출장 범위·작업 조건","duration":"예) 울산 · 20평 기준","providerLabel":"업체·작업자 정보","provider":"예) 작업 경력 · 업체 정보","title":"예) 가정 방문 청소"},
   "creative": {"name":"개발·디자인","kindLabel":"제작 종류","kind":"예) 웹 · 앱 · 로고 · 영상","durationLabel":"작업 범위·제작 기간","duration":"예) 웹사이트 5페이지 · 2주","providerLabel":"제작자·포트폴리오","provider":"예) 개발 경력 · 포트폴리오","title":"예) 소상공인 웹사이트 제작"},
   "consulting": {"name":"컨설팅·대행","kindLabel":"전문 분야","kind":"예) 취업 · 진로 · 창업 · 구매대행","durationLabel":"제공 범위·진행 기간","duration":"예) 1회 상담 · 결과 자료 제공","providerLabel":"전문가 정보·경력","provider":"예) 관련 경력 · 자격","title":"예) 취업 및 이력서 컨설팅"},
+  "space": {"name":"공간·임대","kindLabel":"공간 유형","kind":"예) 단기임대 · 스튜디오 · 회의실","durationLabel":"이용 기간·조건","duration":"예) 시간제 · 일 단위 · 월 단위","providerLabel":"운영자·시설 정보","provider":"예) 위치 · 이용 조건","title":"예) 단기 공간 대여"},
   "other": {"name":"기타 서비스","kindLabel":"서비스 종류","kind":"예) 제공하는 서비스","durationLabel":"제공 내용·기간","duration":"예) 작업 범위 · 기간","providerLabel":"제공자 정보","provider":"예) 업체 또는 개인 경력","title":"예) 서비스 소개"},
 } as const;
 export type ServiceField = keyof typeof SERVICE_FIELDS;

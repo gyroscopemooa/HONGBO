@@ -1,3 +1,5 @@
+import { matchesPromotionPeriod } from "../promotion-fields";
+import { koreaDate as promotionKoreaDate } from "../daily-ranking";
 import { matchesPlayConditions } from "../play-conditions";
 import { isDuplicatePost } from "../post-duplicates";
 import fs from "node:fs";
@@ -193,6 +195,9 @@ function matches(p: Post, q: ListQuery, now: number): boolean {
   if (q.category && category !== q.category) return false;
   if (q.service && resolveServiceField(category, legacyServiceField(p.category) ?? p.extra.serviceField) !== q.service) return false;
   if (q.priceFilter && (q.priceFilter === "listed" ? !p.price : q.priceFilter === "unlisted" ? !!p.price : p.extra.servicePriceBand !== q.priceFilter)) return false;
+  if (q.promotionField && p.extra.promotionField !== q.promotionField) return false;
+  if (q.saleKind && p.extra.saleKind !== q.saleKind) return false;
+  if (q.period && !matchesPromotionPeriod(p.extra, q.period, promotionKoreaDate(new Date(now)))) return false;
   if (q.region && p.region !== q.region) return false;
   if (q.tag && !p.tags.includes(q.tag)) return false;
   if (q.hasRegion && !p.region) return false;

@@ -31,6 +31,11 @@ export interface BodyBlock {
 }
 
 export interface PostExtra {
+  promotionField?: string;
+  saleKind?: string;
+  promotionMode?: "ongoing" | "limited";
+  promotionStart?: string;
+  promotionEnd?: string;
   bodyFormat?: "rich";
   bodyBlocks?: BodyBlock[];
   addressDetail?: string;
