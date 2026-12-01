@@ -4,7 +4,7 @@ import { freeAdTrialEnabled, hasFreeAdTrial } from "@/lib/free-ad-trial";
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { AD_BANNER_FULL_MESSAGE, AD_BANNER_SLOTS, AD_KIND_LABEL, AD_PLANS } from "@/lib/ads";
+import { AD_KIND_LABEL, AD_PLANS, bannerAvailability } from "@/lib/ads";
 import { parseCreative } from "@/lib/ad-creative";
 import { getCurrentUser } from "@/lib/auth";
 import { isPostPublic } from "@/lib/queries";
@@ -42,7 +42,8 @@ export async function requestAdAction(formData: FormData) {
   try {
     if (kind === "banner") {
       const live = await store.listAds({ kind, liveOnly: true });
-      if (live.length >= AD_BANNER_SLOTS) fail(AD_BANNER_FULL_MESSAGE);
+      const { fullMessage } = bannerAvailability(live, freeTrial);
+      if (fullMessage) fail(fullMessage);
     }
     const mine = await store.listAds({ requestedBy: user.id });
     if (mine.some((a) => a.postId === postId && a.kind === kind)) {

@@ -1,6 +1,6 @@
 import "server-only";
 import { applyPremiumCreative } from "./ad-creative";
-import { AD_BANNER_SLOTS, AD_PREMIUM_SLOTS, HOUSE_AD_POST_ID, shuffle } from "./ads";
+import { AD_PREMIUM_SLOTS, HOUSE_AD_POST_ID, bannerAvailability, shuffle } from "./ads";
 import { LIMITS } from "./constants";
 import { store } from "./store";
 import type { AdCreative, Post } from "./types";
@@ -60,18 +60,22 @@ export async function getLiveAdPosts(kind: "premium" | "banner", category?: stri
 async function getLiveBannerAds() {
   try {
     const ads = await store.listAds({ kind: "banner", liveOnly: true });
-    const out: Array<{ post: Post; creative: AdCreative | null }> = [];
+    const out: Array<{ post: Post; creative: AdCreative | null; freeTrial: boolean }> = [];
     const seen = new Set<number>();
     const posts = await Promise.all(ads.map((a) => store.getPost(a.postId)));
     for (const [i, a] of ads.entries()) {
       const p = posts[i];
       if (!p || !isPostPublic(p) || seen.has(p.id)) continue;
       seen.add(p.id);
-      out.push({ post: p, creative: a.creative });
+      out.push({ post: p, creative: a.creative, freeTrial: Boolean(a.freeTrial) });
     }
-    return { items: shuffle(out), activeCount: ads.length };
+    return {
+      items: shuffle(out),
+      free: bannerAvailability(ads, true),
+      paid: bannerAvailability(ads, false),
+    };
   } catch {
-    return { items: [], activeCount: 0 };
+    return { items: [], free: bannerAvailability([], true), paid: bannerAvailability([], false) };
   }
 }
 
@@ -124,9 +128,8 @@ async function loadHomeData() {
   // 운영자 고정 광고: 항상 맨 앞(1번)에 고정합니다.
   const houseOk = house && isPostPublic(house) ? house : null;
   const premiumOut = houseOk ? pinFirst(premium, houseOk) : premium;
-  const bannersOut =
-    houseOk && adBanners.activeCount < AD_BANNER_SLOTS && !adBanners.items.some((b) => b.post.id === houseOk.id) ? [{ post: houseOk, creative: null }, ...adBanners.items] : adBanners.items;
-  return { popular, latest: latest.items, published: published.items, sideBanners: side, stripBanners: strip, notices, premium: premiumOut, adBanners: bannersOut, activeBannerCount: adBanners.activeCount, exclusive };
+  const pinnedBanner = houseOk ? adBanners.items.find(({ post }) => post.id === houseOk.id) ?? { post: houseOk, creative: null } : null;
+  return { popular, latest: latest.items, published: published.items, sideBanners: side, stripBanners: strip, notices, premium: premiumOut, adBanners, pinnedBanner, exclusive };
 }
 
 export function isPostPublic(p: Pick<Post, "status" | "expiresAt">): boolean {

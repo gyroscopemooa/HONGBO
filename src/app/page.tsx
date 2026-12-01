@@ -19,7 +19,7 @@ import { PREMIUM_MIN_SHOWN, PremiumGrid } from "@/components/PremiumGrid";
 import { PromoBanner } from "@/components/PromoBanner";
 import { HomeBoards } from "@/components/HomeBoards";
 import { RankList } from "@/components/RankList";
-import { AD_BANNER_FULL_MESSAGE, AD_BANNER_SLOTS, AD_PRICES, shuffle, won } from "@/lib/ads";
+import { AD_PRICES, shuffle, won } from "@/lib/ads";
 import { listHeroAds } from "@/lib/hero-ad-store";
 import type { HeroAdView } from "@/components/HeroAdSlide";
 import { infl09ApplyUrl } from "@/lib/infl09";
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const { popular, latest, published, sideBanners, stripBanners, notices, premium, adBanners, activeBannerCount, exclusive } = await getHomeData();
+  const { popular, latest, published, sideBanners, stripBanners, notices, premium, adBanners, pinnedBanner, exclusive } = await getHomeData();
   // 하단 게시판 최신글: 어느 하나가 실패해도 홈 화면은 정상 표시합니다.
   const [reviewBoard, communityBoard, meetupBoard, heroAdRows] = await Promise.all([
     listReviews({ pageSize: 5 }).catch(() => ({ items: [], total: 0 })),
@@ -65,13 +65,17 @@ export default async function HomePage() {
   const fresh = published.filter((p) => Math.abs(new Date(p.bumpedAt).getTime() - new Date(p.publishedAt).getTime()) < 60_000);
   const premiumFill = fresh.filter((p) => !premiumAds.some((a) => a.id === p.id)).slice(0, Math.max(0, PREMIUM_MIN_SHOWN - premiumAds.length));
   const used = new Set([...premiumAds, ...premiumFill].map((p) => p.id));
-  const bannerAds = adBanners.slice(0, AD_BANNER_SLOTS);
+  const eligibleBannerAds = adBanners.items.filter(({ post }) => post.id !== pinnedBanner?.post.id);
+  const freeBannerAds = eligibleBannerAds.filter((ad) => ad.freeTrial).slice(0, adBanners.free.capacity);
+  const paidBannerAds = eligibleBannerAds.filter((ad) => !ad.freeTrial).slice(0, adBanners.paid.capacity);
+  const bannerAds = [...(pinnedBanner ? [pinnedBanner] : []), ...paidBannerAds, ...freeBannerAds];
   const bannerFill = fresh
     .filter((p) => p.primaryImageUrl && !used.has(p.id) && !bannerAds.some((a) => a.post.id === p.id))
-    .slice(0, AD_BANNER_SLOTS - bannerAds.length);
-  const bannerFull = activeBannerCount >= AD_BANNER_SLOTS;
+    .slice(0, adBanners.free.capacity - freeBannerAds.length);
+  const freeTrial = freeAdTrialEnabled();
+  const bannerFullMessage = (freeTrial ? adBanners.free : adBanners.paid).fullMessage;
   const bannerCount = bannerAds.length + bannerFill.length + 1;
-  const bannerApplicationLabel = bannerFull ? "와이드 배너 만석 안내" : "와이드 배너 광고 신청";
+  const bannerApplicationLabel = bannerFullMessage ? "와이드 배너 만석 안내" : "와이드 배너 광고 신청";
 
   const infl09Url = infl09ApplyUrl();
   const base = siteUrl();
@@ -138,7 +142,7 @@ export default async function HomePage() {
           <li className="w-full shrink-0 snap-center">
             <BannerPlaceholder
               title={bannerApplicationLabel}
-              description={bannerFull ? AD_BANNER_FULL_MESSAGE : freeAdTrialEnabled() ? "계정당 1회 · 7일 무료 체험" : `주 ${won(AD_PRICES.banner.week)} · 월 ${won(AD_PRICES.banner.month)}`}
+              description={bannerFullMessage ?? (freeTrial ? "계정당 1회 · 7일 무료 체험" : `주 ${won(AD_PRICES.banner.week)} · 월 ${won(AD_PRICES.banner.month)}`)}
             />
           </li>
         </BannerSlider>

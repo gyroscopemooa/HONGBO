@@ -2,7 +2,7 @@ import Link from "next/link";
 import { adminApproveAd, adminAssignAd, adminAssignPremiumAdDates, adminDeleteAd } from "../actions";
 import { AdBanner } from "@/components/AdBanner";
 import { ConfirmButton } from "@/components/ConfirmButton";
-import { AD_BANNER_SLOTS, AD_KIND_LABEL, AD_PLANS, AD_PREMIUM_SLOTS, AD_PRICES, won, isAdLive, isAdScheduled } from "@/lib/ads";
+import { AD_KIND_LABEL, AD_PLANS, AD_PREMIUM_SLOTS, AD_PRICES, bannerAvailability, won, isAdLive, isAdScheduled } from "@/lib/ads";
 import { store } from "@/lib/store";
 import type { Ad, Post } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
@@ -63,7 +63,9 @@ export default async function AdminAds({ searchParams }: { searchParams: Promise
   const scheduled = await withPost(all.filter((a) => isAdScheduled(a)));
   const ended = await withPost(all.filter((a) => a.status === "active" && !isAdLive(a) && !isAdScheduled(a)));
   const premiumLive = live.filter((x) => x.ad.kind === "premium").length;
-  const bannerLive = live.filter((x) => x.ad.kind === "banner").length;
+  const liveAds = live.map(({ ad }) => ad);
+  const freeBanner = bannerAvailability(liveAds, true);
+  const paidBanner = bannerAvailability(liveAds, false);
 
   return (
     <div className="space-y-6">
@@ -73,7 +75,7 @@ export default async function AdminAds({ searchParams }: { searchParams: Promise
         </p>
       )}
       <p className="text-[14px] text-muted">
-        프리미엄 <b className="text-ink-2">{premiumLive}/{AD_PREMIUM_SLOTS}</b>칸 · 와이드 배너 <b className="text-ink-2">{bannerLive}/{AD_BANNER_SLOTS}</b>자리 사용 중. 무료 여부와 신청 내용을 검토한 뒤 <b className="text-ink-2">승인</b>하면 그 시점부터 기간이 시작돼요.
+        프리미엄 <b className="text-ink-2">{premiumLive}/{AD_PREMIUM_SLOTS}</b>칸 · 와이드 배너 무료 체험 <b className="text-ink-2">{freeBanner.used}/{freeBanner.capacity}</b>자리 · 유료 광고 <b className="text-ink-2">{paidBanner.used}/{paidBanner.capacity}</b>자리 사용 중. 무료 여부와 신청 내용을 검토한 뒤 <b className="text-ink-2">승인</b>하면 그 시점부터 기간이 시작돼요.
       </p>
 
       <section aria-label="승인 대기">

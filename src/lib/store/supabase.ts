@@ -5,7 +5,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { legacyServiceField, resolveServiceCategory, resolveServiceField, isIndependentService, type CategorySlug } from "../constants";
 import { getAdminClient } from "../supabase/admin";
-import { AD_BANNER_SLOTS, AD_PREMIUM_SLOTS, adEndsAt, isAdLive, nextFreeSlot, premiumCapacityError } from "../ads";
+import { AD_PREMIUM_SLOTS, adEndsAt, bannerAvailability, isAdLive, nextFreeSlot, premiumCapacityError } from "../ads";
 import type { Ad, AdCreative, Banner, Notice, Post, PostExtra, PostInput, PostStatus, Profile, Report } from "../types";
 import { collectRank, finishRanking, type DailyRankEntry, type RankPost } from "../daily-ranking";
 import type { EventInput, ListResult, NewReport, Stats, Store } from "./types";
@@ -588,8 +588,9 @@ export const supabaseStore: Store = {
     if (ad.kind === "premium") {
       slotNo = nextFreeSlot(live);
       if (live.length >= AD_PREMIUM_SLOTS) return { ok: false, error: `프리미엄 ${AD_PREMIUM_SLOTS}칸이 모두 차 있어요. 기존 광고가 끝나면 승인할 수 있어요.` };
-    } else if (live.length >= AD_BANNER_SLOTS) {
-      return { ok: false, error: `와이드 배너 ${AD_BANNER_SLOTS}자리가 모두 차 있어요.` };
+    } else {
+      const { fullMessage } = bannerAvailability(live, Boolean(ad.freeTrial));
+      if (fullMessage) return { ok: false, error: fullMessage };
     }
     const now = new Date();
     const { error: e3 } = await sb()

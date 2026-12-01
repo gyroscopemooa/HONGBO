@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { legacyServiceField, resolveServiceCategory, resolveServiceField, type CategorySlug } from "../constants";
 import { SEED_BANNERS, SEED_NOTICES, SEED_ORDER, SEED_POSTS, seedExternalUrl, seedImageUrl } from "@/data/seed";
-import { AD_BANNER_SLOTS, AD_PREMIUM_SLOTS, adEndsAt, isAdLive, nextFreeSlot, premiumCapacityError } from "../ads";
+import { AD_PREMIUM_SLOTS, adEndsAt, bannerAvailability, isAdLive, nextFreeSlot, premiumCapacityError } from "../ads";
 import type { Ad, Banner, EventType, Notice, Post, Profile, Report } from "../types";
 import { collectRank, finishRanking, type DailyRankEntry } from "../daily-ranking";
 import type { EventInput, ListQuery, ListResult, NewReport, Stats, Store } from "./types";
@@ -621,8 +621,9 @@ export const localStore: Store = {
       const slot = nextFreeSlot(live);
       if (live.length >= AD_PREMIUM_SLOTS) return { ok: false, error: `프리미엄 ${AD_PREMIUM_SLOTS}칸이 모두 차 있어요. 기존 광고가 끝나면 승인할 수 있어요.` };
       ad.slotNo = slot;
-    } else if (live.length >= AD_BANNER_SLOTS) {
-      return { ok: false, error: `와이드 배너 ${AD_BANNER_SLOTS}자리가 모두 차 있어요.` };
+    } else {
+      const { fullMessage } = bannerAvailability(live, Boolean(ad.freeTrial));
+      if (fullMessage) return { ok: false, error: fullMessage };
     }
     const now = new Date();
     ad.status = "active";

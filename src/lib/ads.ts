@@ -4,9 +4,17 @@ import type { Ad } from "./types";
 export const AD_PREMIUM_SLOTS = 20;
 /** DB의 slot_no 컬럼이 1~10만 허용해서, 칸 번호는 10번까지만 매겨요 */
 export const AD_SLOT_NO_MAX = 10;
-/** 와이드 배너 동시 노출 가능 수 (홈에서 로테이션) */
+/** 유료 와이드 배너 동시 노출 가능 수 */
 export const AD_BANNER_SLOTS = 10;
-export const AD_BANNER_FULL_MESSAGE = `와이드 배너 ${AD_BANNER_SLOTS}자리가 모두 차 있어요.`;
+/** 무료 체험 배너와 최신 글이 함께 쓰는 자리 수 */
+export const AD_FREE_BANNER_SLOTS = 3;
+
+export function bannerAvailability(ads: Array<Pick<Ad, "kind" | "freeTrial">>, freeTrial: boolean) {
+  const used = ads.filter((ad) => ad.kind === "banner" && Boolean(ad.freeTrial) === freeTrial).length;
+  const capacity = freeTrial ? AD_FREE_BANNER_SLOTS : AD_BANNER_SLOTS;
+  const label = freeTrial ? "무료 체험" : "유료 광고";
+  return { used, capacity, label, fullMessage: used >= capacity ? `와이드 배너 ${label} ${capacity}자리가 모두 차 있어요.` : null };
+}
 
 export const AD_PLANS = {
   week: { label: "1주일", days: 7 },
@@ -65,8 +73,8 @@ export function shuffle<T>(list: T[]): T[] {
 }
 
 /**
- * 운영자 고정 광고 — 유료 광고 자리가 남아 있을 때 프리미엄·배너 맨 앞에 "광고"로 표시해 노출합니다.
- * 광고가 와이드 배너 정원을 채우면 자동으로 양보합니다. 글 번호는 운영 DB 기준이며, 글이 없으면 건너뜁니다.
+ * 운영자 고정 광고 — 프리미엄과 와이드 배너 맨 앞에 노출합니다.
+ * 글 번호는 운영 DB 기준이며, 공개 중인 글만 표시합니다.
  */
 export const HOUSE_AD_POST_ID = 41;
 
