@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
-import { HERO_TOTAL_SLOTS, heroCustomerCapacity, selectHeroSlides } from '../src/lib/hero-capacity';
+import { HERO_CUSTOMER_SLOTS, selectHeroSlides } from '../src/lib/hero-capacity';
 import { isHeroLive, type HeroAd } from '../src/lib/hero-ads';
-const defaults = Array.from({length:8}, (_, i) => `default-${i}`);
+const defaults = Array.from({length:7}, (_, i) => `default-${i}`);
 for (const infl of [false, true]) {
-  assert.equal(heroCustomerCapacity(infl), infl ? 9 : 10);
   for (let count=0; count<=15; count++) {
     const result = selectHeroSlides(Array.from({length:count},(_,i)=>i), defaults, infl);
-    assert(result.total <= HERO_TOTAL_SLOTS);
-    assert.equal(result.defaults.length, Math.min(8,10-result.ads.length-Number(infl)));
+    assert.equal(result.ads.length, Math.min(count, HERO_CUSTOMER_SLOTS));
+    assert.equal(result.showInfl, infl && count < HERO_CUSTOMER_SLOTS);
+    assert.equal(result.defaults.length, Math.min(defaults.length, HERO_CUSTOMER_SLOTS - result.ads.length - Number(result.showInfl)));
+    assert.equal(result.total, result.ads.length + result.defaults.length + Number(result.showInfl) + 1);
+    if (count >= HERO_CUSTOMER_SLOTS) assert.equal(result.total, 11);
   }
 }
 assert.equal(selectHeroSlides([],defaults,true).total,9);
@@ -20,6 +22,6 @@ assert(isHeroLive(live,now-1));
 assert(!isHeroLive(live,now));
 assert(!isHeroLive({...live,status:'requested'},now-1));
 const restored = selectHeroSlides([live].filter(a=>isHeroLive(a,now)),defaults,true);
-assert.equal(restored.defaults.length,8);
+assert.equal(restored.defaults.length,7);
 assert.equal(restored.total,9);
-console.log('PASS total cap 10, infl09 reservation, 8 defaults, replacement, overflow clamp and expiration restoration');
+console.log('PASS 10 customer ads, 11th application slide, optional infl09, overflow clamp and expiration restoration');

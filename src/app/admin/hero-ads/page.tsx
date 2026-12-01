@@ -1,6 +1,5 @@
 import { won } from "@/lib/ads";
-import { HERO_TOTAL_SLOTS, heroCustomerCapacity } from "@/lib/hero-capacity";
-import { infl09SlideEnabled } from "@/lib/infl09";
+import { HERO_CUSTOMER_SLOTS } from "@/lib/hero-capacity";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { HeroAdPreview } from "@/components/HeroAdSlide";
 import { listHeroAds } from "@/lib/hero-ad-store";
@@ -37,7 +36,6 @@ function Row({ ad, children }: { ad: HeroAd; children: React.ReactNode }) {
 
 export default async function AdminHeroAds({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
-  const capacity = heroCustomerCapacity(infl09SlideEnabled());
   const all = await listHeroAds().catch(() => null);
   if (!all) {
     return <p className="rounded-xl bg-brand-soft px-4 py-3 text-[14px] font-medium text-brand-dark">슬라이드 광고 테이블이 아직 없어요. supabase/migrations/0010_hero_ads.sql 을 먼저 실행해주세요.</p>;
@@ -49,7 +47,7 @@ export default async function AdminHeroAds({ searchParams }: { searchParams: Pro
     <div className="space-y-6">
       {error && <p role="alert" className="rounded-xl bg-brand-soft px-4 py-3 text-[14px] font-medium text-brand-dark">{error}</p>}
       <p className="text-[14px] text-muted">
-        홈 큰 슬라이드 광고 <b className="text-ink-2">{live.length}/{capacity}</b>자리 사용 중. 기본 안내와 인플공구 광고를 합쳐 최대 {HERO_TOTAL_SLOTS}개이며, 인플공구 노출 시 1자리를 사용합니다. 광고가 늘면 기본 안내가 줄고 종료되면 복원돼요. 신청 검토(유료는 입금 확인 및 협의)가 끝나면 <b className="text-ink-2">승인</b>해 주세요. 승인한 시점부터 기간이 시작돼요. 이미지·문구·링크를 꼭 확인하세요.
+        홈 큰 슬라이드 광고 <b className="text-ink-2">{live.length}/{HERO_CUSTOMER_SLOTS}</b>자리 사용 중. 빈자리에 인플공구와 기본 안내가 표시되고, 마지막 장에는 신청 안내가 표시돼요. 신청 검토(유료는 입금 확인 및 협의)가 끝나면 <b className="text-ink-2">승인</b>해 주세요. 승인한 시점부터 기간이 시작돼요. 이미지·문구·링크를 꼭 확인하세요.
       </p>
 
       <section aria-label="승인 대기">

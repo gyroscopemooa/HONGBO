@@ -6,8 +6,7 @@ import { supabaseConfigured } from "./env";
 import { getAdminClient } from "./supabase/admin";
 import { heroEndsAt, isHeroLive, type HeroAd, type HeroAdInput } from "./hero-ads";
 
-import { heroCustomerCapacity } from "./hero-capacity";
-import { infl09SlideEnabled } from "./infl09";
+import { HERO_CUSTOMER_SLOTS, HERO_FULL_MESSAGE } from "./hero-capacity";
 
 const FILE = "hero-ads.json";
 const dataFile = () => path.join(process.cwd(), ".data", FILE);
@@ -102,8 +101,7 @@ export async function activateHeroAd(id: number): Promise<{ ok: true } | { ok: f
   const ad = all.find((a) => a.id === id);
   if (!ad) return { ok: false, error: "신청을 찾을 수 없어요." };
   if (ad.status === "active") return { ok: true };
-  const capacity = heroCustomerCapacity(infl09SlideEnabled());
-  if (all.filter((a) => isHeroLive(a)).length >= capacity) return { ok: false, error: `슬라이드 광고 ${capacity}자리가 모두 차 있어요. 노출 중인 광고가 끝난 뒤 승인해주세요.` };
+  if (all.filter((a) => isHeroLive(a)).length >= HERO_CUSTOMER_SLOTS) return { ok: false, error: HERO_FULL_MESSAGE };
   const now = new Date();
   const patch = { status: "active" as const, startsAt: now.toISOString(), endsAt: heroEndsAt(ad.plan, now) };
   if (supabaseConfigured()) {

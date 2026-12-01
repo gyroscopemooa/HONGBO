@@ -3,13 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Plus } from "lucide-react";
 import { MorphTooltip } from "./MorphTooltip";
-import { selectHeroSlides } from "@/lib/hero-capacity";
+import { HERO_CUSTOMER_SLOTS, HERO_FULL_MESSAGE, selectHeroSlides } from "@/lib/hero-capacity";
 import { GlassLens } from "./GlassLens";
 import { HeroAdFace, type HeroAdView } from "./HeroAdSlide";
 
 const banners = [
-  { src: "/hero-banner-ad-apply.svg", alt: "광고 신청하시오. 홈 슬라이드, 와이드 배너, 상단 고정 광고 안내 및 신청" },
   {
     src: "/hero-banner.png",
     alt: "홍보하고, 알려보세요! 한 번 올리면 여러 사람에게 더홍보. 앱, 사이트, 가게, 상품, 모임까지 누구나 무료로 쉽고 빠르게 홍보할 수 있어요.",
@@ -95,18 +95,19 @@ function PaidSlide({ ad, active }: { ad: HeroAdView; active: boolean }) {
 }
 
 export function Hero({ infl09, ads = [] }: { infl09?: { url: string | null; preview: boolean }; ads?: HeroAdView[] }) {
-  const showInfl = Boolean(infl09 && (infl09.url || infl09.preview));
-  const { ads: visibleAds, defaults: visibleBanners, total } = selectHeroSlides(ads, banners, showInfl);
+  const { ads: visibleAds, defaults: visibleBanners, showInfl, total } = selectHeroSlides(ads, banners, Boolean(infl09?.url || infl09?.preview));
   const adCount = visibleAds.length;
+  const applicationLabel = adCount >= HERO_CUSTOMER_SLOTS ? "홈 슬라이드 만석 안내" : "홈 슬라이드 광고 신청";
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
   const [tip, setTip] = useState(-1);
   const dots = useRef<(HTMLButtonElement | null)[]>([]);
   const getDot = useCallback((i: number) => dots.current[i] ?? null, []);
   const tipLabels = [
-    ...ads.map((a) => a.title || "광고"),
+    ...visibleAds.map((a) => a.title || "광고"),
     ...(showInfl ? ["인플루언서 협업 광고 신청"] : []),
-    ...BANNER_LABELS,
+    ...BANNER_LABELS.slice(0, visibleBanners.length),
+    applicationLabel,
   ];
   // 광고 종료 등으로 장수가 줄어도 현재 표시 인덱스를 유효하게 유지합니다.
   const activeIndex = total ? current % total : 0;
@@ -145,7 +146,7 @@ export function Hero({ infl09, ads = [] }: { infl09?: { url: string | null; prev
           return (
             <Link
               key={banner.src}
-              href={banner.src === "/hero-banner-ad-apply.svg" ? "/advertise" : "/write"}
+              href="/write"
               aria-label={banner.alt}
               aria-hidden={!active}
               tabIndex={active ? 0 : -1}
@@ -165,6 +166,16 @@ export function Hero({ infl09, ads = [] }: { infl09?: { url: string | null; prev
             </Link>
           );
         })}
+        <Link
+          href="/advertise?type=hero#ad-application"
+          aria-hidden={activeIndex !== total - 1}
+          tabIndex={activeIndex === total - 1 ? 0 : -1}
+          className={`absolute inset-0 flex flex-col items-center justify-center gap-1.5 border border-dashed border-[#e0c070] bg-[#fffbee] pb-6 text-center transition-opacity duration-700 sm:gap-3 ${activeIndex === total - 1 ? "z-10 opacity-100" : "pointer-events-none opacity-0"}`}
+        >
+          <span className="grid size-7 place-items-center rounded-full bg-[#ffe9a8] text-[#9a6b00] sm:size-10"><Plus size={18} aria-hidden /></span>
+          <span className="text-sm font-bold text-ink-2 sm:text-2xl">{applicationLabel}</span>
+          <span className="text-xs text-muted sm:text-sm">{adCount >= HERO_CUSTOMER_SLOTS ? HERO_FULL_MESSAGE : "요금과 신청 방법 보기"}</span>
+        </Link>
 
         <div
           className="absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 gap-2 rounded-full bg-white/75 px-3 py-2 shadow-sm backdrop-blur-sm sm:bottom-4"

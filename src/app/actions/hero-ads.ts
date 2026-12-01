@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { HERO_PLANS, parseHeroAdInput } from "@/lib/hero-ads";
+import { HERO_CUSTOMER_SLOTS, HERO_FULL_MESSAGE } from "@/lib/hero-capacity";
 import { listHeroAds, requestHeroAd } from "@/lib/hero-ad-store";
 import { notifyAdmin } from "@/lib/notify";
 
@@ -32,7 +33,11 @@ export async function requestHeroAdAction(formData: FormData) {
 
   let adId = 0;
   try {
-    const mine = await listHeroAds({ requestedBy: user.id, status: "requested" });
+    const [mine, live] = await Promise.all([
+      listHeroAds({ requestedBy: user.id, status: "requested" }),
+      listHeroAds({ liveOnly: true }),
+    ]);
+    if (live.length >= HERO_CUSTOMER_SLOTS) fail(HERO_FULL_MESSAGE);
     if (mine.length >= 3) fail("승인 대기 중인 신청이 3건 있어요. 먼저 처리한 뒤 다시 신청해주세요.");
     adId = (await requestHeroAd({ ...parsed.data, requestedBy: user.id, postId: post?.id, freeTrial })).id;
   } catch (e) {

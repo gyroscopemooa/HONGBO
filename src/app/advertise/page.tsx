@@ -1,7 +1,6 @@
 import { freeAdTrialEnabled } from "@/lib/free-ad-trial";
 import type { Ad } from "@/lib/types";
-import { HERO_TOTAL_SLOTS, heroCustomerCapacity } from "@/lib/hero-capacity";
-import { infl09SlideEnabled } from "@/lib/infl09";
+import { HERO_CUSTOMER_SLOTS, HERO_FULL_MESSAGE } from "@/lib/hero-capacity";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Crown, GalleryHorizontal, Presentation } from "lucide-react";
@@ -78,7 +77,6 @@ function HeroPaymentBox({ ad, title }: { ad: HeroAd; title?: string }) {
 export default async function AdvertisePage({ searchParams }: { searchParams: Promise<{ requested?: string; heroRequested?: string; error?: string; type?: string }> }) {
   const { requested, heroRequested, error, type } = await searchParams;
   const freeTrial = freeAdTrialEnabled();
-  const capacity = heroCustomerCapacity(infl09SlideEnabled());
   const selected = type === "banner" || type === "premium" ? type : "hero";
   const user = await getCurrentUser();
   // 광고 테이블이 아직 준비되지 않은 환경에서도 페이지가 깨지지 않도록 실패하면 빈 값으로 대체합니다.
@@ -147,9 +145,9 @@ export default async function AdvertisePage({ searchParams }: { searchParams: Pr
           <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[12px] font-bold text-brand-dark">NEW</span>
         </h2>
         <p className="mt-1.5 text-[14px] leading-relaxed text-muted">
-          메인 화면 중간의 큰 슬라이드에 내 광고가 들어가요. 내가 등록한 홍보글 1개로 신청할 수 있고, 지금 슬라이드처럼 <b className="text-ink-2">템플릿으로 만들거나</b>, <b className="text-ink-2">직접 만든 이미지</b>를 올리거나, <b className="text-ink-2">협의해서</b> 만들 수 있어요. 링크도 바로 연결하거나 협의 후 정할 수 있어요. 사용자 광고는 최대 {capacity}개이며, 인플공구·기본 안내를 포함해 전체 최대 {HERO_TOTAL_SLOTS}개가 번갈아 노출돼요.
+          메인 화면 중간의 큰 슬라이드에 내 광고가 들어가요. 내가 등록한 홍보글 1개로 신청할 수 있고, 지금 슬라이드처럼 <b className="text-ink-2">템플릿으로 만들거나</b>, <b className="text-ink-2">직접 만든 이미지</b>를 올리거나, <b className="text-ink-2">협의해서</b> 만들 수 있어요. 링크도 바로 연결하거나 협의 후 정할 수 있어요. 고객 광고는 최대 {HERO_CUSTOMER_SLOTS}개가 번갈아 노출돼요.
         </p>
-        <p className="mt-3 text-[13px] text-muted">현재 <b>{liveHero.length}/{capacity}</b> 사용 중 · {freeTrial ? "계정당 1회 · 게시물 1개 · 7일 무료 체험" : "선택한 유료 기간 동안 노출"} · 운영자 승인 후 시작</p>
+        <p className="mt-3 text-[13px] text-muted">현재 <b>{liveHero.length}/{HERO_CUSTOMER_SLOTS}</b> 사용 중 · {freeTrial ? "계정당 1회 · 게시물 1개 · 7일 무료 체험" : "선택한 유료 기간 동안 노출"} · 운영자 승인 후 시작</p>
         {heroRequested && (() => {
           const ad = myHero.find((a) => String(a.id) === heroRequested && a.status === "requested");
           return ad ? (
@@ -158,7 +156,11 @@ export default async function AdvertisePage({ searchParams }: { searchParams: Pr
             <p role="status" className="mt-4 rounded-xl bg-[#e9f9f3] px-4 py-3 text-[14px] font-medium text-[#0e7a63]">신청이 접수됐어요. 아래 &quot;내 슬라이드 광고&quot;에서 승인 상태를 확인해주세요.</p>
           );
         })()}
-        {!user ? (
+        {liveHero.length >= HERO_CUSTOMER_SLOTS ? (
+          <p className="mt-3 rounded-xl bg-[#fffbee] p-4 text-[14px] text-ink-2">
+            {HERO_FULL_MESSAGE} 자리가 나면 다시 신청할 수 있어요.
+          </p>
+        ) : !user ? (
           <p className="mt-4 text-[14.5px] text-muted">
             <Link href={`/auth?next=${encodeURIComponent(`/advertise?type=${selected}#ad-application`)}`} className="font-bold text-brand underline">로그인</Link>한 뒤 신청해주세요.
           </p>
