@@ -1,6 +1,6 @@
 # 더홍보 → Threads (PR #10 이어서 개발)
 
-운영 자동 발행 기본 OFF. 기존 사이트 Worker와 별도인 `hongbo-threads-promo`에만 배포한다.
+운영 자동 발행은 설정 파일에서 ON으로 관리한다. 기존 사이트 Worker와 별도인 `hongbo-threads-promo`에만 배포한다.
 초기 개발 단계에서는 운영 변경을 하지 않았다. 아래 후속 진행 상태를 기준으로 확인한다.
 
 ## 후속 진행 상태 (2026-11-07)
@@ -63,7 +63,7 @@ npx wrangler deploy --dry-run --config automation/threads/wrangler.jsonc
 필수 서버 변수: THREADS_START_AT(최초 신규 글 허용 기준, 승인 시 결정), THREADS_TOKEN_ISSUED_AT, THREADS_TOKEN_EXPIRES_AT(ISO 8601).
 선택 Secret: OPENAI_API_KEY. AI 사용에는 별도 비용 승인 후 Worker ALLOW_PAID_AI, USE_AI와 DB use_ai가 모두 true여야 한다. ALLOW_PAID_AI가 없거나 false면 API 키가 있어도 호출하지 않는다. 기본은 둘 다 false. OPENAI_MODEL 기본 gpt-4.1-mini.
 
-THREADS_START_AT을 임의로 과거로 되돌리지 않는다. 재배포 시 config의 AUTOPOST_ENABLED=false가 복원될 수 있으므로 배포 설정 변경은 반드시 검토한다. 기존 사이트 Worker `hongbo`에 이 Cron이나 Threads 토큰을 추가하지 않는다.
+THREADS_START_AT을 임의로 과거로 되돌리지 않는다. 운영 배포는 `npx wrangler deploy --config automation/threads/wrangler.jsonc --keep-vars`를 사용한다. 배포 후 활성 버전의 `AUTOPOST_ENABLED=true`와 10분 Cron을 확인한다. 기존 사이트 Worker `hongbo`에 이 Cron이나 Threads 토큰을 추가하지 않는다.
 
 ## 장기 토큰 수명
 
@@ -190,3 +190,7 @@ Meta 개발 문서 본문은 이번 환경에서 HTTP 429로 차단됐다. 실�
 - 운영 SQL Editor에서 기존 함수 정의를 대조한 뒤 0003을 적용했다. 줄바꿈 정규화 후 함수 본문 MD5 `a27689a2889bdc9677de92ebaebd8485` 일치 확인. service_role 실행 허용, anon/authenticated 차단 유지. 0001/0002 재실행 없음.
 - 운영 DB enabled=true, use_ai=false, daily_limit=6 유지. 확인 시점 적격 대기 글 0건. 다음 실제 발행 결과는 아직 미확인이다.
 - 격리 PostgreSQL 카테고리 순환/단일 카테고리 진행 및 기존 권한·동의·한도·중복 방지 테스트 포함 전체 40개 통과. Worker dry-run 통과. Threads 게시 API는 mock으로만 검증했으며 실제 시험 게시, 기존 게시물 수정/삭제, 운영 예약 RPC 수동 실행은 하지 않았다.
+
+## 운영 자동 게시 복구 (2026-12-02)
+
+- 이전 배포에서 OFF로 덮어쓰인 운영 변수를 복구했다. 이제 기본 배포 명령도 AUTOPOST_ENABLED=true를 적용한다. 승인·동의 검증과 DB 발행 스위치, 일일 한도는 기존대로 적용한다.
