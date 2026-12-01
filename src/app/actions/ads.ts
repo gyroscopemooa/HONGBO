@@ -4,7 +4,7 @@ import { freeAdTrialEnabled, hasFreeAdTrial } from "@/lib/free-ad-trial";
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { AD_KIND_LABEL, AD_PLANS } from "@/lib/ads";
+import { AD_BANNER_FULL_MESSAGE, AD_BANNER_SLOTS, AD_KIND_LABEL, AD_PLANS } from "@/lib/ads";
 import { parseCreative } from "@/lib/ad-creative";
 import { getCurrentUser } from "@/lib/auth";
 import { isPostPublic } from "@/lib/queries";
@@ -40,6 +40,10 @@ export async function requestAdAction(formData: FormData) {
 
   let adId = 0;
   try {
+    if (kind === "banner") {
+      const live = await store.listAds({ kind, liveOnly: true });
+      if (live.length >= AD_BANNER_SLOTS) fail(AD_BANNER_FULL_MESSAGE);
+    }
     const mine = await store.listAds({ requestedBy: user.id });
     if (mine.some((a) => a.postId === postId && a.kind === kind)) {
       fail("이 글은 같은 상품으로 이미 신청했거나 노출 중이에요. 아래 신청 내역을 확인해주세요.");

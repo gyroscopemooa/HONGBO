@@ -19,7 +19,7 @@ import { PREMIUM_MIN_SHOWN, PremiumGrid } from "@/components/PremiumGrid";
 import { PromoBanner } from "@/components/PromoBanner";
 import { HomeBoards } from "@/components/HomeBoards";
 import { RankList } from "@/components/RankList";
-import { AD_BANNER_SLOTS, AD_PRICES, shuffle, won } from "@/lib/ads";
+import { AD_BANNER_FULL_MESSAGE, AD_BANNER_SLOTS, AD_PRICES, shuffle, won } from "@/lib/ads";
 import { listHeroAds } from "@/lib/hero-ad-store";
 import type { HeroAdView } from "@/components/HeroAdSlide";
 import { infl09ApplyUrl } from "@/lib/infl09";
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const { popular, latest, published, sideBanners, stripBanners, notices, premium, adBanners, exclusive } = await getHomeData();
+  const { popular, latest, published, sideBanners, stripBanners, notices, premium, adBanners, activeBannerCount, exclusive } = await getHomeData();
   // 하단 게시판 최신글: 어느 하나가 실패해도 홈 화면은 정상 표시합니다.
   const [reviewBoard, communityBoard, meetupBoard, heroAdRows] = await Promise.all([
     listReviews({ pageSize: 5 }).catch(() => ({ items: [], total: 0 })),
@@ -69,8 +69,9 @@ export default async function HomePage() {
   const bannerFill = fresh
     .filter((p) => p.primaryImageUrl && !used.has(p.id) && !bannerAds.some((a) => a.post.id === p.id))
     .slice(0, AD_BANNER_SLOTS - bannerAds.length);
-  const hasBannerRoom = bannerAds.length < AD_BANNER_SLOTS;
-  const bannerCount = bannerAds.length + bannerFill.length + (hasBannerRoom ? 1 : 0);
+  const bannerFull = activeBannerCount >= AD_BANNER_SLOTS;
+  const bannerCount = bannerAds.length + bannerFill.length + 1;
+  const bannerApplicationLabel = bannerFull ? "와이드 배너 만석 안내" : "와이드 배너 광고 신청";
 
   const infl09Url = infl09ApplyUrl();
   const base = siteUrl();
@@ -121,7 +122,7 @@ export default async function HomePage() {
           labels={[
             ...bannerAds.map(({ post, creative }) => (creative?.title || post.title)),
             ...bannerFill.map((p) => p.title),
-            ...(hasBannerRoom ? ["내 광고 배너를 여기에"] : []),
+            bannerApplicationLabel,
           ]}
         >
           {bannerAds.map(({ post, creative }) => (
@@ -134,11 +135,12 @@ export default async function HomePage() {
               <AdBanner post={p} ad={false} />
             </li>
           ))}
-          {hasBannerRoom && (
-            <li className="w-full shrink-0 snap-center">
-              <BannerPlaceholder priceText={freeAdTrialEnabled() ? "계정당 1회 · 7일 무료 체험" : `주 ${won(AD_PRICES.banner.week)} · 월 ${won(AD_PRICES.banner.month)}`} />
-            </li>
-          )}
+          <li className="w-full shrink-0 snap-center">
+            <BannerPlaceholder
+              title={bannerApplicationLabel}
+              description={bannerFull ? AD_BANNER_FULL_MESSAGE : freeAdTrialEnabled() ? "계정당 1회 · 7일 무료 체험" : `주 ${won(AD_PRICES.banner.week)} · 월 ${won(AD_PRICES.banner.month)}`}
+            />
+          </li>
         </BannerSlider>
       </section>
 

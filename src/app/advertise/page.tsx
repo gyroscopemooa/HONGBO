@@ -11,7 +11,7 @@ import { HeroAdRequestForm } from "@/components/HeroAdRequestForm";
 import { requestHeroAdAction } from "@/app/actions/hero-ads";
 import { HERO_PLANS, heroDepositor, heroPrice, isHeroLive, type HeroAd } from "@/lib/hero-ads";
 import { listHeroAds } from "@/lib/hero-ad-store";
-import { AD_BANK, AD_PAY_DAYS, adPrice, depositorName, won, AD_BANNER_SLOTS, AD_KIND_LABEL, AD_PLANS, AD_PREMIUM_SLOTS } from "@/lib/ads";
+import { AD_BANK, AD_PAY_DAYS, adPrice, depositorName, won, AD_BANNER_FULL_MESSAGE, AD_BANNER_SLOTS, AD_KIND_LABEL, AD_PLANS, AD_PREMIUM_SLOTS } from "@/lib/ads";
 import { getCurrentUser } from "@/lib/auth";
 import { contactEmail } from "@/lib/env";
 import { isPostPublic } from "@/lib/queries";
@@ -189,7 +189,11 @@ export default async function AdvertisePage({ searchParams }: { searchParams: Pr
       <section className="mt-5 rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6" aria-label="광고 신청">
         <h2 className="text-[18px] font-extrabold tracking-[-0.03em]">{AD_KIND_LABEL[selected]} {freeTrial ? "무료 체험 신청" : "신청"}</h2>
         <p className="mt-2 text-[14px] leading-relaxed text-muted">{selected === "premium" ? `메인 최상단 프리미엄 영역에 고정돼요. 현재 ${premiumUsed}/${AD_PREMIUM_SLOTS}칸 사용 중이에요.` : `홍보글의 사진과 문구로 만든 가로 배너가 번갈아 노출돼요. 현재 ${bannerUsed}/${AD_BANNER_SLOTS}자리 사용 중이에요.`} {freeTrial ? "검토·승인 후 7일 무료 체험이에요." : "입금 확인·승인 후 선택한 기간 동안 노출돼요."}</p>
-        {!user ? (
+        {selected === "banner" && bannerUsed >= AD_BANNER_SLOTS ? (
+          <p className="mt-3 rounded-xl bg-[#fffbee] p-4 text-[14px] text-ink-2">
+            {AD_BANNER_FULL_MESSAGE} 자리가 나면 다시 신청할 수 있어요.
+          </p>
+        ) : !user ? (
           <p className="mt-3 text-[14.5px] text-muted">
             광고는 내가 쓴 홍보글로 신청해요.{" "}
             <Link href={`/auth?next=${encodeURIComponent(`/advertise?type=${selected}#ad-application`)}`} className="font-bold text-brand underline">

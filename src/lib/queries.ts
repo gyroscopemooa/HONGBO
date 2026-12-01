@@ -57,7 +57,7 @@ export async function getLiveAdPosts(kind: "premium" | "banner", category?: stri
 }
 
 /** 지금 노출 중인 배너 광고 — 글과 함께 제작 정보(직접 제작/업로드)를 돌려줍니다. */
-export async function getLiveBannerAds(): Promise<Array<{ post: Post; creative: AdCreative | null }>> {
+async function getLiveBannerAds() {
   try {
     const ads = await store.listAds({ kind: "banner", liveOnly: true });
     const out: Array<{ post: Post; creative: AdCreative | null }> = [];
@@ -69,9 +69,9 @@ export async function getLiveBannerAds(): Promise<Array<{ post: Post; creative: 
       seen.add(p.id);
       out.push({ post: p, creative: a.creative });
     }
-    return shuffle(out);
+    return { items: shuffle(out), activeCount: ads.length };
   } catch {
-    return [];
+    return { items: [], activeCount: 0 };
   }
 }
 
@@ -125,8 +125,8 @@ async function loadHomeData() {
   const houseOk = house && isPostPublic(house) ? house : null;
   const premiumOut = houseOk ? pinFirst(premium, houseOk) : premium;
   const bannersOut =
-    houseOk && adBanners.length < AD_BANNER_SLOTS && !adBanners.some((b) => b.post.id === houseOk.id) ? [{ post: houseOk, creative: null }, ...adBanners] : adBanners;
-  return { popular, latest: latest.items, published: published.items, sideBanners: side, stripBanners: strip, notices, premium: premiumOut, adBanners: bannersOut, exclusive };
+    houseOk && adBanners.activeCount < AD_BANNER_SLOTS && !adBanners.items.some((b) => b.post.id === houseOk.id) ? [{ post: houseOk, creative: null }, ...adBanners.items] : adBanners.items;
+  return { popular, latest: latest.items, published: published.items, sideBanners: side, stripBanners: strip, notices, premium: premiumOut, adBanners: bannersOut, activeBannerCount: adBanners.activeCount, exclusive };
 }
 
 export function isPostPublic(p: Pick<Post, "status" | "expiresAt">): boolean {

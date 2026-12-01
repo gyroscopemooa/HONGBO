@@ -82,8 +82,8 @@ export function BannerSlider({ children, count, label, labels }: { children: Rea
   );
 }
 
-/** 배너 자리가 남아 있을 때 마지막 장에 붙는 "내 광고 배너를 여기에" 안내 슬라이드 */
-export function BannerPlaceholder({ priceText }: { priceText: string }) {
+/** 와이드 배너 마지막 장에 표시하는 신청 및 만석 안내 */
+export function BannerPlaceholder({ title, description }: { title: string; description: string }) {
   return (
     <Link
       href="/advertise?type=banner#ad-application"
@@ -92,8 +92,8 @@ export function BannerPlaceholder({ priceText }: { priceText: string }) {
       <span className="grid size-9 place-items-center rounded-full bg-[#ffe9a8] text-[#9a6b00]">
         <Plus size={18} aria-hidden />
       </span>
-      <span className="text-[15px] font-bold text-ink-2 sm:text-[17px]">내 광고 배너를 여기에</span>
-      <span className="text-[12.5px] text-muted sm:text-[13.5px]">{priceText} · 메인 상단 와이드 배너</span>
+      <span className="text-[15px] font-bold text-ink-2 sm:text-[17px]">{title}</span>
+      <span className="text-[12.5px] text-muted sm:text-[13.5px]">{description}</span>
     </Link>
   );
 }

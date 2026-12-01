@@ -5,7 +5,8 @@ export const AD_PREMIUM_SLOTS = 20;
 /** DB의 slot_no 컬럼이 1~10만 허용해서, 칸 번호는 10번까지만 매겨요 */
 export const AD_SLOT_NO_MAX = 10;
 /** 와이드 배너 동시 노출 가능 수 (홈에서 로테이션) */
-export const AD_BANNER_SLOTS = 3;
+export const AD_BANNER_SLOTS = 10;
+export const AD_BANNER_FULL_MESSAGE = `와이드 배너 ${AD_BANNER_SLOTS}자리가 모두 차 있어요.`;
 
 export const AD_PLANS = {
   week: { label: "1주일", days: 7 },
@@ -65,7 +66,7 @@ export function shuffle<T>(list: T[]): T[] {
 
 /**
  * 운영자 고정 광고 — 유료 광고 자리가 남아 있을 때 프리미엄·배너 맨 앞에 "광고"로 표시해 노출합니다.
- * 유료 광고가 3칸을 모두 채우면 자동으로 양보합니다. 글 번호는 운영 DB 기준이며, 글이 없으면 건너뜁니다.
+ * 광고가 와이드 배너 정원을 채우면 자동으로 양보합니다. 글 번호는 운영 DB 기준이며, 글이 없으면 건너뜁니다.
  */
 export const HOUSE_AD_POST_ID = 41;
 
