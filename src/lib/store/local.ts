@@ -259,6 +259,14 @@ export const localStore: Store = {
     return { items: clone(all.slice((page - 1) * pageSize, page * pageSize).map(normalizeLegacyPost)), total: all.length };
   },
 
+  async getPosts(ids) {
+    const posts = new Map(load().posts.map((post) => [post.id, post]));
+    return ids.map((id) => {
+      const post = posts.get(id);
+      return post ? clone(normalizeLegacyPost(post)) : null;
+    });
+  },
+
   async getPost(id) {
     const p = load().posts.find((x) => x.id === id);
     return p ? clone(normalizeLegacyPost(p)) : null;

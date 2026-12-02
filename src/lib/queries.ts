@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { applyPremiumCreative } from "./ad-creative";
 import { AD_PREMIUM_SLOTS, HOUSE_AD_POST_ID, bannerAvailability, shuffle } from "./ads";
 import { LIMITS } from "./constants";
@@ -10,10 +11,10 @@ import type { AdCreative, Post } from "./types";
  * - 최근 72시간의 "유효 이벤트(조회+외부 클릭)"가 충분히 쌓이기 전: 운영자 큐레이션(고정/순위) 우선
  * - 충분히 쌓인 뒤: 실제 조회/클릭 기반 자동 인기순
  */
-export async function getPopularMode(): Promise<"curated" | "score"> {
+export const getPopularMode = cache(async (): Promise<"curated" | "score"> => {
   const n = await store.countRecentEvents(LIMITS.popularWindowHours);
   return n >= LIMITS.autoPopularMinEvents ? "score" : "curated";
-}
+});
 
 /** 메인 "오늘의 인기 홍보" / 랭킹용 목록 */
 export async function getPopularPosts(limit: number): Promise<Post[]> {
@@ -28,7 +29,7 @@ export async function getPopularPosts(limit: number): Promise<Post[]> {
 
   // 자동 모드: 최근 72시간의 실제 점수가 있는 글을 먼저, 부족하면 위 정렬로 채움
   const scores = await store.popularScores(LIMITS.popularWindowHours, limit * 2);
-  const scored = (await Promise.all(scores.map((s) => store.getPost(s.postId))))
+  const scored = (await store.getPosts(scores.map((s) => s.postId)))
     .filter((p): p is Post => !!p && p.status === "active" && (!p.expiresAt || new Date(p.expiresAt).getTime() > Date.now()))
     .slice(0, limit);
   const seen = new Set(scored.map((p) => p.id));
@@ -41,7 +42,7 @@ export async function getLiveAdPosts(kind: "premium" | "banner", category?: stri
     const ads = await store.listAds({ kind, liveOnly: true });
     const seen = new Set<number>();
     const list: Post[] = [];
-    const posts = await Promise.all(ads.map((a) => store.getPost(a.postId)));
+    const posts = await store.getPosts(ads.map((a) => a.postId));
     for (const [i, a] of ads.entries()) {
       const p = posts[i];
       if (!p || !isPostPublic(p) || seen.has(p.id)) continue;
@@ -62,7 +63,7 @@ async function getLiveBannerAds() {
     const ads = await store.listAds({ kind: "banner", liveOnly: true });
     const out: Array<{ post: Post; creative: AdCreative | null; freeTrial: boolean }> = [];
     const seen = new Set<number>();
-    const posts = await Promise.all(ads.map((a) => store.getPost(a.postId)));
+    const posts = await store.getPosts(ads.map((a) => a.postId));
     for (const [i, a] of ads.entries()) {
       const p = posts[i];
       if (!p || !isPostPublic(p) || seen.has(p.id)) continue;

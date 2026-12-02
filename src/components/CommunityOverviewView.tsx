@@ -1,20 +1,7 @@
-"use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 type Section = { title: string; href: string; tint: string; color: string; items: {title: string; href: string}[]; failed: boolean };
 export function CommunityOverviewView({ initial }: { initial: Section[] }) {
-  const [sections, setSections] = useState(initial);
-  useEffect(() => {
-    const controller = new AbortController();
-    const timer = setInterval(async () => {
-      if (document.visibilityState !== "visible") return;
-      try {
-        const response = await fetch("/api/community-overview", { cache: "no-store", signal: controller.signal });
-        if (response.ok) setSections(await response.json());
-      } catch { /* Preserve the last successful response. */ }
-    }, 60000);
-    return () => { clearInterval(timer); controller.abort(); };
-  }, []);
+  const sections = initial;
   return <aside aria-label="커뮤니티 모아보기" className="p-3">
     <h2 className="px-1 pb-3 pt-1 text-sm font-extrabold">커뮤니티 모아보기</h2>
     <div className="space-y-2">{sections.map(section => <section key={section.href} className="rounded-lg p-3" style={{ backgroundColor: section.tint }}>

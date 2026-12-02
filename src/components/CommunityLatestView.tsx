@@ -1,21 +1,8 @@
-"use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { ArrowUpRight, MessagesSquare } from "lucide-react";
 type LatestData = { items: { id: number; title: string; category: string; createdAt: string }[]; failed: boolean };
 export function CommunityLatestView({ limit = 2, title, initial, play = [] }: { limit?: 2 | 5; title: string; initial: LatestData; play?: {id:number; title:string}[] }) {
-  const [data, setData] = useState(initial);
-  useEffect(() => {
-    const controller = new AbortController();
-    const timer = setInterval(async () => {
-      if (document.visibilityState !== "visible") return;
-      try {
-        const response = await fetch("/api/community-latest", { cache: "no-store", signal: controller.signal });
-        if (response.ok) setData(await response.json());
-      } catch { /* Keep the last successful list during temporary network errors. */ }
-    }, 60000);
-    return () => { clearInterval(timer); controller.abort(); };
-  }, []);
+  const data = initial;
   const { items, failed } = data;
   return (
     <section aria-label={title} className="flex h-full min-w-0 flex-col rounded-xl border border-line bg-white p-4">

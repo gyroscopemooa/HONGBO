@@ -222,6 +222,21 @@ export const supabaseStore: Store = {
     return { items: (data as Row[]).map(toPost), total: count ?? 0 };
   },
 
+  async getPosts(ids) {
+    const uniqueIds = [...new Set(ids)];
+    const posts = new Map<number, Post>();
+    for (let offset = 0; offset < uniqueIds.length; offset += 100) {
+      const { data, error } = await sb().from("posts").select(POST_SELECT)
+        .is("post_comments.deleted_at", null).in("id", uniqueIds.slice(offset, offset + 100));
+      if (error) fail("posts.getMany", error);
+      for (const row of data ?? []) {
+        const post = toPost(row as Row);
+        posts.set(post.id, post);
+      }
+    }
+    return ids.map((id) => posts.get(id) ?? null);
+  },
+
   async getPost(id) {
     const { data, error } = await sb().from("posts").select(POST_SELECT).is("post_comments.deleted_at", null).eq("id", id).maybeSingle();
     if (error) fail("posts.get", error);
@@ -375,7 +390,7 @@ export const supabaseStore: Store = {
     let lastId = 0;
     for (;;) {
       let qb = sb().from("analytics_events")
-        .select("id,event_type,posts!inner(id,title,category,extra,status,expires_at)")
+        .select("id,event_type,posts!inner(id,title,category,serviceField:extra->serviceField,status,expires_at)")
         .gte("created_at", start).lt("created_at", end)
         .in("event_type", ["post_view", "external_click"])
         .eq("posts.status", "active");
@@ -384,12 +399,12 @@ export const supabaseStore: Store = {
       else qb = qb.eq("posts.category", category);
       const { data, error } = await qb.gt("id", lastId).order("id", { ascending: true }).limit(500);
       if (error) fail("events.dailyRanking", error);
-      const rows = (data ?? []) as unknown as Array<{ id: number; event_type: string; posts: (RankPost & { expires_at: string | null }) | null }>;
+      const rows = (data ?? []) as unknown as Array<{ id: number; event_type: string; posts: (RankPost & { expires_at: string | null; serviceField: unknown }) | null }>;
       for (const row of rows) {
         const p = row.posts;
-        collectRank(scores, { type: row.event_type, post: p ? { ...p, expiresAt: p.expires_at } : null }, category, service, now);
+        collectRank(scores, { type: row.event_type, post: p ? { ...p, extra: { serviceField: p.serviceField }, expiresAt: p.expires_at } : null }, category, service, now);
       }
-      if (rows.length === 0) break;
+      if (rows.length < 500) break;
       lastId = Number(rows[rows.length - 1].id);
     }
     return finishRanking(scores);

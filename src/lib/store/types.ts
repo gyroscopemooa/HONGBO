@@ -72,6 +72,7 @@ export interface Store {
   // ── posts ──
   listPosts(q: ListQuery): Promise<ListResult>;
   getPost(id: number): Promise<Post | null>;
+  getPosts(ids: number[]): Promise<Array<Post | null>>;
   createPost(authorId: string, input: PostInput, expiresAt: string | null): Promise<Post>;
   updatePost(id: number, input: PostInput): Promise<Post | null>;
   setPostStatus(id: number, status: PostStatus): Promise<void>;

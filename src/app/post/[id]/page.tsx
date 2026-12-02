@@ -7,6 +7,7 @@ import { LinkedText } from "@/components/LinkedText";
 
 import { PlayConditionsSummary } from "@/components/PlayConditionsSummary";
 import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarClock, Eye, Globe, Info, MapPin, Phone, Smartphone, Tag, TriangleAlert, UserRound } from "lucide-react";
@@ -43,13 +44,15 @@ import { formatCount, formatDate, getDomain, relativeTime, siteUrl } from "@/lib
 
 type Props = { params: Promise<{ id: string }>; searchParams?: Promise<{ adError?: string }> };
 
+const getPostForPage = cache((id: number) => store.getPost(id));
+
 function parseId(v: string): number | null {
   return /^\d{1,12}$/.test(v) ? Number(v) : null;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const id = parseId((await params).id);
-  const post = id ? await store.getPost(id) : null;
+  const post = id ? await getPostForPage(id) : null;
   if (!post || !isPostPublic(post)) return { title: "홍보글을 찾을 수 없어요", robots: { index: false, follow: false } };
 
   // SNS 미리보기는 SVG 를 지원하지 않으므로 업로드 이미지(webp 등)가 있을 때만 사용하고, 없으면 사이트 기본 OG 이미지를 씁니다.
@@ -75,7 +78,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PostDetailPage({ params, searchParams }: Props) {
   const id = parseId((await params).id);
   if (!id) notFound();
-  const [user, post] = await Promise.all([getCurrentUser(), store.getPost(id)]);
+  const [user, post] = await Promise.all([getCurrentUser(), getPostForPage(id)]);
   if (!post || post.status === "deleted") notFound();
 
   const adError = user?.isAdmin ? (await searchParams)?.adError : undefined;
