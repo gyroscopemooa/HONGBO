@@ -145,7 +145,7 @@ export default async function AdvertisePage({ searchParams }: { searchParams: Pr
           <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[12px] font-bold text-brand-dark">NEW</span>
         </h2>
         <p className="mt-1.5 text-[14px] leading-relaxed text-muted">
-          메인 화면 중간의 큰 슬라이드에 내 광고가 들어가요. 내가 등록한 홍보글 1개로 신청할 수 있고, 지금 슬라이드처럼 <b className="text-ink-2">템플릿으로 만들거나</b>, <b className="text-ink-2">직접 만든 이미지</b>를 올리거나, <b className="text-ink-2">협의해서</b> 만들 수 있어요. 링크도 바로 연결하거나 협의 후 정할 수 있어요. 고객 광고는 최대 {HERO_CUSTOMER_SLOTS}개가 번갈아 노출돼요.
+          메인 화면 중간의 큰 슬라이드에 내 광고가 들어가요. 내가 등록한 홍보글 1개로 신청할 수 있고, 지금 슬라이드처럼 <b className="text-ink-2">템플릿으로 만들거나</b>, <b className="text-ink-2">직접 만든 이미지</b>를 올리거나, <b className="text-ink-2">협의해서</b> 만들 수 있어요. 링크도 바로 연결하거나 협의 후 정할 수 있어요. 고객 광고는 최대 {HERO_CUSTOMER_SLOTS}개가 방문할 때마다 무작위 순서로 번갈아 노출돼요.
         </p>
         <p className="mt-3 text-[13px] text-muted">현재 <b>{liveHero.length}/{HERO_CUSTOMER_SLOTS}</b> 사용 중 · {freeTrial ? "계정당 1회 · 게시물 1개 · 7일 무료 체험" : "선택한 유료 기간 동안 노출"} · 운영자 승인 후 시작</p>
         {heroRequested && (() => {
@@ -190,7 +190,7 @@ export default async function AdvertisePage({ searchParams }: { searchParams: Pr
       {selected !== "hero" && (
       <section className="mt-5 rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6" aria-label="광고 신청">
         <h2 className="text-[18px] font-extrabold tracking-[-0.03em]">{AD_KIND_LABEL[selected]} {freeTrial ? "무료 체험 신청" : "신청"}</h2>
-        <p className="mt-2 text-[14px] leading-relaxed text-muted">{selected === "premium" ? `메인 최상단 프리미엄 영역에 고정돼요. 현재 ${premiumUsed}/${AD_PREMIUM_SLOTS}칸 사용 중이에요.` : `홍보글의 사진과 문구로 만든 가로 배너가 번갈아 노출돼요. 현재 ${banner.label} ${banner.used}/${banner.capacity}자리 사용 중이에요.`} {freeTrial ? "검토·승인 후 7일 무료 체험이에요." : "입금 확인·승인 후 선택한 기간 동안 노출돼요."}</p>
+        <p className="mt-2 text-[14px] leading-relaxed text-muted">{selected === "premium" ? `메인 최상단 프리미엄 영역에 고정돼요. 현재 ${premiumUsed}/${AD_PREMIUM_SLOTS}칸 사용 중이에요.` : `홍보글의 사진과 문구로 만든 가로 배너가 번갈아 노출돼요. 유료 광고는 방문할 때마다 무작위 순서로 우선 노출돼요. 현재 ${banner.label} ${banner.used}/${banner.capacity}자리 사용 중이에요.`} {freeTrial ? "검토·승인 후 7일 무료 체험이에요." : "입금 확인·승인 후 선택한 기간 동안 노출돼요."}</p>
         {selected === "banner" && banner.fullMessage ? (
           <p className="mt-3 rounded-xl bg-[#fffbee] p-4 text-[14px] text-ink-2">
             {banner.fullMessage} 자리가 나면 다시 신청할 수 있어요.

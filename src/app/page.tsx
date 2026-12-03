@@ -19,7 +19,7 @@ import { PREMIUM_MIN_SHOWN, PremiumGrid } from "@/components/PremiumGrid";
 import { PromoBanner } from "@/components/PromoBanner";
 import { HomeBoards } from "@/components/HomeBoards";
 import { RankList } from "@/components/RankList";
-import { AD_PRICES, shuffle, won } from "@/lib/ads";
+import { AD_PRICES, selectWideBannerAds, shuffle, won } from "@/lib/ads";
 import { listHeroAds } from "@/lib/hero-ad-store";
 import type { HeroAdView } from "@/components/HeroAdSlide";
 import { infl09ApplyUrl } from "@/lib/infl09";
@@ -47,6 +47,7 @@ export default async function HomePage() {
     // 슬라이드 광고 테이블이 아직 없어도 홈은 정상 표시합니다.
     listHeroAds({ liveOnly: true }).catch(() => []),
   ]);
+  // 홈 슬라이드도 요청마다 섞어 고객 광고마다 첫 노출 기회를 동일하게 부여합니다.
   const heroAds: HeroAdView[] = shuffle(heroAdRows).map((a) => ({
     id: a.id,
     designMode: a.designMode,
@@ -65,13 +66,13 @@ export default async function HomePage() {
   const fresh = published.filter((p) => Math.abs(new Date(p.bumpedAt).getTime() - new Date(p.publishedAt).getTime()) < 60_000);
   const premiumFill = fresh.filter((p) => !premiumAds.some((a) => a.id === p.id)).slice(0, Math.max(0, PREMIUM_MIN_SHOWN - premiumAds.length));
   const used = new Set([...premiumAds, ...premiumFill].map((p) => p.id));
-  const eligibleBannerAds = adBanners.items.filter(({ post }) => post.id !== pinnedBanner?.post.id);
-  const freeBannerAds = eligibleBannerAds.filter((ad) => ad.freeTrial).slice(0, adBanners.free.capacity);
-  const paidBannerAds = eligibleBannerAds.filter((ad) => !ad.freeTrial).slice(0, adBanners.paid.capacity);
-  const bannerAds = [...(pinnedBanner ? [pinnedBanner] : []), ...paidBannerAds, ...freeBannerAds];
+  // 캐시된 DB 결과를 그대로 사용하지 않고 요청마다 노출 순서를 다시 결정합니다.
+  const { bannerAds, freeCount } = selectWideBannerAds(
+    adBanners.items, pinnedBanner, adBanners.paid.capacity, adBanners.free.capacity,
+  );
   const bannerFill = fresh
     .filter((p) => p.primaryImageUrl && !used.has(p.id) && !bannerAds.some((a) => a.post.id === p.id))
-    .slice(0, adBanners.free.capacity - freeBannerAds.length);
+    .slice(0, adBanners.free.capacity - freeCount);
   const freeTrial = freeAdTrialEnabled();
   const bannerFullMessage = (freeTrial ? adBanners.free : adBanners.paid).fullMessage;
   const bannerCount = bannerAds.length + bannerFill.length + 1;

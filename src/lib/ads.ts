@@ -63,17 +63,30 @@ export function nextFreeSlot(liveAds: Array<Pick<Ad, "kind" | "slotNo">>): numbe
 }
 
 /** 새로고침마다 순서를 섞어 모든 광고주가 앞자리를 고르게 나눠 갖게 합니다. */
-export function shuffle<T>(list: T[]): T[] {
+export function shuffle<T>(list: readonly T[], random = Math.random): T[] {
   const a = [...list];
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
 }
 
+/** 와이드 배너는 요청마다 유료 광고를 먼저 섞고, 무료 체험/운영자 안내는 그 뒤에 섞습니다.
+ * 운영자 글에 실제 활성 광고가 있으면 일반 광고와 동일하게 취급합니다.
+ * DB 조회 결과의 캐시 순서는 노출 순서에 영향을 주지 않습니다.
+ */
+export function selectWideBannerAds<T extends { post: { id: number }; freeTrial: boolean }, H extends { post: { id: number } }>(
+  items: readonly T[], house: H | null, paidCapacity: number, freeCapacity: number, random = Math.random,
+) {
+  const paid = shuffle(items.filter(a => !a.freeTrial), random).slice(0, paidCapacity);
+  const free = shuffle(items.filter(a => a.freeTrial), random).slice(0, freeCapacity);
+  const fallback = house && !items.some(a => a.post.id === house.post.id) ? [house] : [];
+  return { bannerAds: [...paid, ...shuffle<T | H>([...free, ...fallback], random)], freeCount: free.length };
+}
+
 /**
- * 운영자 고정 광고 — 프리미엄과 와이드 배너 맨 앞에 노출합니다.
+ * 운영자 광고 — 프리미엄 첫 칸에 고정하며 와이드에서는 유료 광고보다 뒤에 표시합니다.
  * 글 번호는 운영 DB 기준이며, 공개 중인 글만 표시합니다.
  */
 export const HOUSE_AD_POST_ID = 41;

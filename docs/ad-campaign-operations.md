@@ -27,3 +27,9 @@ Before ending the promotion, reconfirm the existing published price table and pa
 
 ## Verification
 TypeScript, affected-file ESLint, React SSR free/paid form tests, hero capacity/expiration tests, production webpack build. Browser pixel verification is blocked in the current cloud execution sandbox (`socket() Operation not permitted`). No test submitted a production ad.
+
+## Home ad rotation
+- Wide banner: shuffle active paid ads at each home render, ahead of free trials and the unpaid house fallback. A real house campaign follows the same rules as any other campaign. Keep paid/free capacities and application card unchanged.
+- Hero: shuffle active customer ads at each home render, before the existing default and application slides. Do not reshuffle during a carousel cycle.
+- Rotation is independent of the home data TTL; no extra database queries are required for wide rotation. Random order is not a guarantee of equal measured impressions.
+- Regression check: `npx tsx scripts/test-ad-rotation.ts`.

@@ -71,7 +71,7 @@ async function getLiveBannerAds() {
       out.push({ post: p, creative: a.creative, freeTrial: Boolean(a.freeTrial) });
     }
     return {
-      items: shuffle(out),
+      items: out, // 노출 순서는 홈 렌더링에서 요청마다 결정합니다.
       free: bannerAvailability(ads, true),
       paid: bannerAvailability(ads, false),
     };
@@ -126,7 +126,7 @@ async function loadHomeData() {
     store.getPost(HOUSE_AD_POST_ID).catch(() => null),
     store.listPosts({ publicOnly: true, benefit: "exclusive", sort: "latest", page: 1, pageSize: 10 }),
   ]);
-  // 운영자 고정 광고: 항상 맨 앞(1번)에 고정합니다.
+  // 프리미엄은 운영자 광고를 고정하고, 와이드는 실제 유료 광고를 우선합니다.
   const houseOk = house && isPostPublic(house) ? house : null;
   const premiumOut = houseOk ? pinFirst(premium, houseOk) : premium;
   const pinnedBanner = houseOk ? adBanners.items.find(({ post }) => post.id === houseOk.id) ?? { post: houseOk, creative: null } : null;
