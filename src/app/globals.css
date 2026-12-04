@@ -289,3 +289,27 @@
 @media (max-width: 767px) {
   html, body { overflow-x: clip; max-width: 100%; }
 }
+
+/* 공지사항 모바일: 읽는 영역을 가리지 않도록 커뮤니티를 본문 아래에 배치 */
+@media (max-width: 639px) {
+  body:has(.notice-page) > .community-dock {
+    position: static;
+    z-index: auto;
+    width: calc(100% - 32px);
+    max-width: 820px;
+    margin: 0 auto 24px;
+  }
+  body:has(.notice-page) > .community-dock > summary {
+    writing-mode: horizontal-tb;
+    border-radius: 12px;
+    border-right-width: 1px;
+    padding: 12px;
+    text-align: center;
+  }
+  body:has(.notice-page) > .community-dock > div {
+    position: static;
+    width: 100%;
+    max-width: none;
+    margin-top: 8px;
+  }
+}
