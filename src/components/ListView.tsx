@@ -170,7 +170,7 @@ export async function ListView({
         </div>
       </div>
 
-      {(params.sort === "popular" || params.sort === "weekly") && <p className="mb-3 text-xs text-muted">{params.sort === "weekly" ? "최근 7일 동안 유효 조회·클릭이 발생한 홍보글만 표시합니다." : "전체 누적 유효 조회수와 외부 링크 클릭을 기준으로 정렬합니다."} (클릭 1회 = 조회 3회)</p>}
+      {params.sort === "weekly" && <p className="mb-3 text-xs text-muted">최근 7일 동안 유효 조회·클릭이 발생한 홍보글만 표시합니다. (클릭 1회 = 조회 3회)</p>}
       {hasPriceFilter && params.page === 1 && <ServiceGuideCards guides={isIndependentService(category) ? SERVICE_GUIDES.filter(g => g.field === category) : params.service === "psychology" ? SERVICE_GUIDES.filter(g => g.field === "psych-test" || g.field === "counseling") : params.service ? SERVICE_GUIDES.filter(g => g.field === params.service) : SERVICE_GUIDES.filter(g => isGeneralServiceField(g.field))} heading={isIndependentService(category) ? `${SERVICE_FIELDS[category].name} 이용 가이드` : params.service ? `${SERVICE_FIELDS[params.service].name} 이용 가이드` : "전문 서비스 이용 가이드"} />}
       {total === 0 ? (
         <>
