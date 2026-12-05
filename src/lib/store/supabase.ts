@@ -197,11 +197,8 @@ export const supabaseStore: Store = {
     }
 
     if (q.sort === "popular") {
-      if ((q.popularMode ?? "curated") === "score") {
-        qb = qb
-          .order("popularity", { ascending: false })
-          .order("admin_pinned", { ascending: false })
-          .order("curated_rank", { ascending: true, nullsFirst: false });
+      if ((q.popularMode ?? "score") === "score") {
+        qb = qb.order("popularity", { ascending: false }).order("published_at", { ascending: false });
       } else {
         qb = qb
           .order("admin_pinned", { ascending: false })

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Flame, Clock, FilePlus, ChevronDown } from "lucide-react";
 import { PAGE_SIZE, SERVICE_FIELDS, SERVICE_PRICE_FILTERS, GENERAL_SERVICE_FIELDS, isGeneralServiceField, isIndependentService, isServiceCategory, type CategorySlug } from "@/lib/constants";
 import { buildHref, type ListParams } from "@/lib/listing";
-import { getPopularMode, getPopularPosts } from "@/lib/queries";
+import { getPopularPosts } from "@/lib/queries";
 import { store } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "./EmptyState";
@@ -55,7 +55,6 @@ export async function ListView({
   const field = own(fields,params.field) ? params.field : undefined;
   const sale = category === "products" ? params.sale : undefined;
   const hasPriceFilter = isServiceCategory(category);
-  const popularMode = params.sort === "popular" ? await getPopularMode() : undefined;
   const { items, total } = await store.listPosts({
     publicOnly: true,
     category,
@@ -67,7 +66,7 @@ export async function ListView({
     region: params.region,
     hasRegion: onlyWithRegion,
     sort: params.sort,
-    popularMode,
+    popularMode: params.sort === "popular" ? "score" : undefined,
     page: params.page,
     pageSize: PAGE_SIZE,
   });
@@ -168,6 +167,7 @@ export async function ListView({
         </div>
       </div>
 
+      {params.sort === "popular" && <p className="mb-3 text-xs text-muted">유효 조회수와 외부 링크 클릭을 기준으로 정렬합니다. (클릭 1회 = 조회 3회)</p>}
       {hasPriceFilter && params.page === 1 && <ServiceGuideCards guides={isIndependentService(category) ? SERVICE_GUIDES.filter(g => g.field === category) : params.service === "psychology" ? SERVICE_GUIDES.filter(g => g.field === "psych-test" || g.field === "counseling") : params.service ? SERVICE_GUIDES.filter(g => g.field === params.service) : SERVICE_GUIDES.filter(g => isGeneralServiceField(g.field))} heading={isIndependentService(category) ? `${SERVICE_FIELDS[category].name} 이용 가이드` : params.service ? `${SERVICE_FIELDS[params.service].name} 이용 가이드` : "전문 서비스 이용 가이드"} />}
       {total === 0 ? (
         <>

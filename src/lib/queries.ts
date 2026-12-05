@@ -1,39 +1,22 @@
 import "server-only";
-import { cache } from "react";
 import { applyPremiumCreative } from "./ad-creative";
 import { AD_PREMIUM_SLOTS, HOUSE_AD_POST_ID, bannerAvailability, shuffle } from "./ads";
 import { LIMITS } from "./constants";
 import { store } from "./store";
 import type { AdCreative, Post } from "./types";
 
-/**
- * 인기 정렬 방식을 결정합니다.
- * - 최근 72시간의 "유효 이벤트(조회+외부 클릭)"가 충분히 쌓이기 전: 운영자 큐레이션(고정/순위) 우선
- * - 충분히 쌓인 뒤: 실제 조회/클릭 기반 자동 인기순
- */
-export const getPopularMode = cache(async (): Promise<"curated" | "score"> => {
-  const n = await store.countRecentEvents(LIMITS.popularWindowHours);
-  return n >= LIMITS.autoPopularMinEvents ? "score" : "curated";
-});
+/** 공개 인기순은 누적 유효 조회 + 외부 클릭 × 3으로 항상 정렬합니다. */
+export const getPopularMode = (): Promise<"score"> => Promise.resolve("score");
 
-/** 메인 "오늘의 인기 홍보" / 랭킹용 목록 */
+/** 홈과 전체/분류 목록에서 동일한 인기순을 사용합니다. */
 export async function getPopularPosts(limit: number): Promise<Post[]> {
-  const mode = await getPopularMode();
-  const base = await store.listPosts({
+  const { items } = await store.listPosts({
     publicOnly: true,
     sort: "popular",
-    popularMode: mode,
+    popularMode: "score",
     pageSize: Math.max(limit, 1),
   });
-  if (mode === "curated") return base.items;
-
-  // 자동 모드: 최근 72시간의 실제 점수가 있는 글을 먼저, 부족하면 위 정렬로 채움
-  const scores = await store.popularScores(LIMITS.popularWindowHours, limit * 2);
-  const scored = (await store.getPosts(scores.map((s) => s.postId)))
-    .filter((p): p is Post => !!p && p.status === "active" && (!p.expiresAt || new Date(p.expiresAt).getTime() > Date.now()))
-    .slice(0, limit);
-  const seen = new Set(scored.map((p) => p.id));
-  return [...scored, ...base.items.filter((p) => !seen.has(p.id))].slice(0, limit);
+  return items.slice(0, Math.max(limit, 0));
 }
 
 /** 지금 노출 중인 광고 글. 광고 테이블이 아직 없어도 홈이 깨지지 않도록 실패하면 빈 목록을 돌려줍니다. */

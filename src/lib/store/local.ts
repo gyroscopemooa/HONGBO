@@ -220,12 +220,10 @@ function matches(p: Post, q: ListQuery, now: number): boolean {
 function sortPosts(items: Post[], q: ListQuery): Post[] {
   const rank = (p: Post) => (p.curatedRank == null ? Number.MAX_SAFE_INTEGER : p.curatedRank);
   if (q.sort === "popular") {
-    const mode = q.popularMode ?? "curated";
+    const mode = q.popularMode ?? "score";
     return items.sort((a, b) => {
       if (mode === "score") {
-        if (popularity(a) !== popularity(b)) return popularity(b) - popularity(a);
-        if (a.adminPinned !== b.adminPinned) return a.adminPinned ? -1 : 1;
-        if (rank(a) !== rank(b)) return rank(a) - rank(b);
+        return popularity(b) - popularity(a) || b.publishedAt.localeCompare(a.publishedAt) || b.bumpedAt.localeCompare(a.bumpedAt) || b.id - a.id;
       } else {
         if (a.adminPinned !== b.adminPinned) return a.adminPinned ? -1 : 1;
         if (rank(a) !== rank(b)) return rank(a) - rank(b);

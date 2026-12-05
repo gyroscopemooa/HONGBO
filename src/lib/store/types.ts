@@ -35,7 +35,7 @@ export interface ListQuery {
   /** 지역 정보가 있는 글만 */
   hasRegion?: boolean;
   excludeIds?: number[];
-  /** 인기순 정렬 방식: curated=운영자 큐레이션 우선, score=실제 조회/클릭 우선 */
+  /** 인기순 기본값: score=실제 조회/클릭, curated=명시적인 운영자 큐레이션 */
   popularMode?: "curated" | "score";
 }
 
