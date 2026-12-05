@@ -10,15 +10,19 @@ import { store } from "@/lib/store";
 import { hasSurveyResponses, surveyStorageReady } from "@/lib/survey-store";
 import { parsePostInput, type FieldErrors } from "@/lib/validation";
 import { setThreadsConsent, screenThreadsPost } from "@/lib/threads-consent";
+import { availableDuplicateTicket, hasDuplicateTicketPost } from "@/lib/duplicate-tickets";
+import { isDuplicatePost } from "@/lib/post-duplicates";
+import { createDuplicatePost } from "@/lib/store/supabase";
+import { supabaseConfigured } from "@/lib/env";
 
 export type ActionResult =
   | { ok: true; id?: number; message?: string }
-  | { ok: false; message: string; errors?: FieldErrors; code?: "auth" };
+  | { ok: false; message: string; errors?: FieldErrors; code?: "auth" | "duplicate"; ticketId?: number | null };
 
 const NEED_LOGIN: ActionResult = { ok: false, message: "로그인이 필요해요.", code: "auth" };
 
 /** 홍보글 등록 */
-export async function createPostAction(raw: unknown): Promise<ActionResult> {
+export async function createPostAction(raw: unknown, ticketId?: number): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!user) return NEED_LOGIN;
   if (user.status === "blocked") return { ok: false, message: "작성이 제한된 계정이에요. 문의하기로 연락해주세요." };
@@ -38,23 +42,33 @@ export async function createPostAction(raw: unknown): Promise<ActionResult> {
   if ((await store.countAuthorPostsSince(user.id, oneDay)) >= LIMITS.postsPerDay) {
     return { ok: false, message: `하루에 등록할 수 있는 홍보글(${LIMITS.postsPerDay}개)을 모두 사용했어요.` };
   }
-  // 동일 목적지·앱·복제 내용 반복 등록 제한
-  if (await store.findActiveDuplicate(user.id, parsed.data)) {
+  const duplicate = await store.findActiveDuplicate(user.id, parsed.data);
+  let postId: number | null;
+  if (duplicate && supabaseConfigured() && typeof ticketId === "number" && Number.isSafeInteger(ticketId) && ticketId > 0) {
+    postId = await createDuplicatePost(user.id, parsed.data, postExpiryFromNow(), ticketId);
+  } else if (duplicate) {
+    postId = null;
+  } else {
+    postId = (await store.createPost(user.id, parsed.data, postExpiryFromNow())).id;
+  }
+  if (postId === null) {
     return {
       ok: false,
-      message: "동일한 앱·상품·주소 또는 반복 내용의 공개 글이 이미 있어요. 내 홍보에서 기존 글을 수정하거나 '다시 홍보하기'를 이용해주세요.",
+      code: supabaseConfigured() ? "duplicate" : undefined,
+      ticketId: await availableDuplicateTicket(user.id),
+      message: "같은 홍보 대상 또는 내용의 공개 글이 이미 있어요. 새 글을 추가하려면 중복 등록권 1장을 사용해주세요.",
     };
   }
 
-  const post = await store.createPost(user.id, parsed.data, postExpiryFromNow());
   let message: string | undefined;
   if (raw && typeof raw === "object" && "threadsConsent" in raw && raw.threadsConsent === true) {
-    try { await setThreadsConsent(post.id, user.id, true); }
+    try { await setThreadsConsent(postId, user.id, true); }
     catch { message = "글은 등록됐지만 SNS 홍보 동의 처리에 실패했습니다. 글 수정 화면에서 SNS 홍보 동의 상태를 다시 확인해주세요."; }
   }
-  await store.recordEvent({ type: "write_complete", postId: post.id, userId: user.id });
+  try { await store.recordEvent({ type: "write_complete", postId, userId: user.id }); }
+  catch { /* Analytics failure must not turn a registered post into a failed submission. */ }
   revalidatePath("/", "layout");
-  return { ok: true, id: post.id, message };
+  return { ok: true, id: postId, message };
 }
 
 /** 홍보글 수정 (작성자 본인 또는 관리자) */
@@ -77,10 +91,11 @@ export async function updatePostAction(id: number, raw: unknown): Promise<Action
     }
   }
 
-  if (post.authorId && (await store.findActiveDuplicate(post.authorId, parsed.data, post.id))) {
+  const duplicate = post.authorId ? await store.findActiveDuplicate(post.authorId, parsed.data, post.id) : null;
+  if (duplicate && !(isDuplicatePost(post, duplicate) && await hasDuplicateTicketPost([post.id, duplicate.id]))) {
     return {
       ok: false,
-      message: "동일한 앱·상품·주소 또는 반복 내용의 다른 공개 글이 있어요. 내 홍보에서 중복 글을 정리하고 기존 글을 수정해주세요.",
+      message: "같은 홍보 대상 또는 내용의 다른 공개 글이 있어요. 내 홍보에서 기존 글을 확인해주세요.",
     };
   }
 
@@ -124,8 +139,9 @@ export async function renewPostAction(id: number): Promise<ActionResult> {
     return { ok: false, message: "다시 홍보하기는 하루에 한 번만 할 수 있어요." };
   }
   if (user.status === "blocked") return { ok: false, message: "이용이 제한된 계정은 다시 홍보할 수 없어요." };
-  if (await store.findActiveDuplicate(user.id, post, post.id)) {
-    return { ok: false, message: "동일한 홍보 대상 또는 반복 내용의 공개 글이 있어요. 내 홍보에서 중복 글을 정리한 뒤 다시 홍보해주세요." };
+  const duplicate = await store.findActiveDuplicate(user.id, post, post.id);
+  if (duplicate && !(await hasDuplicateTicketPost([post.id, duplicate.id]))) {
+    return { ok: false, message: "같은 홍보 대상 또는 내용의 공개 글이 있어요. 내 홍보에서 기존 글을 확인해주세요." };
   }
   await store.renewPost(id, postExpiryFromNow());
   revalidatePath("/", "layout");

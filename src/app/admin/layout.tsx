@@ -17,6 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const links: Array<[string, string, number?]> = [
     ["/admin", "대시보드"],
     ["/admin/posts", "홍보글"],
+    ["/admin/duplicate-tickets", "중복 등록권"],
     ["/admin/appeals", "이의제기"],
     ["/admin/threads", "Threads 홍보"],
     ["/admin/community", "운영자 가이드"],

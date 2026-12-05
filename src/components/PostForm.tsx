@@ -322,13 +322,14 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
   const router = useRouter();
   const [f, setF] = useState<FormState>(() => (post ? postToFormState(post) : EMPTY));
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<{ text: string; login?: boolean } | null>(null);
+  const [formError, setFormError] = useState<{ text: string; login?: boolean; duplicate?: boolean; ticketId?: number | null } | null>(null);
   const [pending, start] = useTransition();
   const [busyCount, setBusyCount] = useState(0);
   const [confirmNoImage, setConfirmNoImage] = useState(false);
   const [threadsConsent, setThreadsConsent] = useState(mode === "create" ? true : initialThreadsConsent ?? false);
   const [showPromotionDetails, setShowPromotionDetails] = useState(true);
   const [restored, setRestored] = useState(false);
+  const [draftNotice, setDraftNotice] = useState<{ text: string; error: boolean } | null>(null);
   const loaded = useRef(false);
 
   const set = useCallback(<K extends keyof FormState>(key: K, value: FormState[K]) => {
@@ -342,12 +343,14 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
       if (raw) {
-        const d = JSON.parse(raw) as Partial<FormState>;
+        const d = JSON.parse(raw) as Partial<FormState> & { threadsConsent?: boolean };
         if (d && (d.title || d.description || d.category)) {
           // 브라우저 저장소(외부 시스템)에서 초안을 복원하는 의도된 동작
           const category = d.category ? resolveServiceCategory(d.category, d.serviceField) : "";
+          const { threadsConsent: savedConsent, ...fields } = d;
           // eslint-disable-next-line react-hooks/set-state-in-effect
-          setF({ ...EMPTY, ...d, category, serviceField: resolveServiceField(category, legacyServiceField(d.category) ?? d.serviceField) ?? "other" });
+          setF({ ...EMPTY, ...fields, category, serviceField: resolveServiceField(category, legacyServiceField(d.category) ?? d.serviceField) ?? "other" });
+          if (typeof savedConsent === "boolean") setThreadsConsent(savedConsent);
           setRestored(true);
         }
       }
@@ -357,18 +360,22 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
     loaded.current = true;
   }, [mode]);
 
-  // 작성 내용 자동 임시 저장 — 저장 실패/로그인 이동 시에도 내용이 보존됩니다.
+  const saveDraft = useCallback(() => {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...f, threadsConsent }));
+  }, [f, threadsConsent]);
+
+  // 새 글 작성 내용은 이 브라우저에 임시 저장합니다.
   useEffect(() => {
     if (mode !== "create" || !loaded.current) return;
     const t = window.setTimeout(() => {
       try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(f));
+        saveDraft();
       } catch {
         /* ignore */
       }
     }, 500);
     return () => window.clearTimeout(t);
-  }, [f, mode]);
+  }, [saveDraft, mode]);
 
   const cat = f.category ? CATEGORY_MAP[f.category] : null;
   const field = resolveServiceField(f.category, f.serviceField);
@@ -412,7 +419,7 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
     [],
   );
 
-  const submit = (skipImageCheck = false) => {
+  const submit = (skipImageCheck = false, ticketId?: number) => {
     setFormError(null);
     if (missing.length) {
       setFormError({ text: `${missing.join(", ")}을(를) 입력해주세요.` });
@@ -439,7 +446,7 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
     }
     setConfirmNoImage(false);
     start(async () => {
-      const r = mode === "edit" && post ? await updatePostAction(post.id, { ...toPayload(f), ...(canManageConsent && initialThreadsConsent !== null && threadsConsent !== initialThreadsConsent ? { threadsConsent } : {}) }) : await createPostAction({ ...toPayload(f), threadsConsent });
+      const r = mode === "edit" && post ? await updatePostAction(post.id, { ...toPayload(f), ...(canManageConsent && initialThreadsConsent !== null && threadsConsent !== initialThreadsConsent ? { threadsConsent } : {}) }) : await createPostAction({ ...toPayload(f), threadsConsent }, ticketId);
       if (r.ok) {
         if (r.message) window.alert(r.message);
         try {
@@ -452,7 +459,7 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
         return;
       }
       setErrors(r.errors ?? {});
-      setFormError({ text: r.message, login: r.code === "auth" });
+      setFormError({ text: r.message, login: r.code === "auth", duplicate: r.code === "duplicate", ticketId: r.ticketId });
       // 첫 오류 필드로 이동
       requestAnimationFrame(() => {
         const first = document.querySelector<HTMLElement>('[role="alert"]');
@@ -511,7 +518,9 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
               type="button"
               onClick={() => {
                 setF(EMPTY);
+                setThreadsConsent(true);
                 setRestored(false);
+                setDraftNotice(null);
                 try {
                   localStorage.removeItem(DRAFT_KEY);
                 } catch {
@@ -1192,13 +1201,26 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
             <CircleAlert size={18} className="mt-0.5 shrink-0" aria-hidden />
             <div>
               {formError.text}
+              {formError.duplicate && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {formError.ticketId ? (
+                    <button type="button" className="btn btn-primary btn-sm" disabled={pending || busyCount > 0}
+                      onClick={() => submit(true, formError.ticketId ?? undefined)}>
+                      중복 등록권 1장 사용하고 등록
+                    </button>
+                  ) : (
+                    <Link href="/duplicate-tickets" target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
+                      중복 등록권 구매 · 1장 1,900원
+                    </Link>
+                  )}
+                </div>
+              )}
               {formError.login && (
                 <>
                   {" "}
                   <Link href={`/auth?next=${encodeURIComponent(mode === "edit" && post ? `/post/${post.id}/edit` : "/write")}`} className="font-bold underline">
                     다시 로그인하기
                   </Link>
-                  <span className="block text-[12.5px] font-normal">작성한 내용은 이 기기에 임시 저장돼 있어요.</span>
                 </>
               )}
             </div>
@@ -1206,7 +1228,7 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
         )}
 
         <p className="text-sm leading-relaxed text-ink-2">
-          동일 앱·상품·서비스는 공개 글 1개를 유지해주세요. 설명 변경은 기존 글 수정, 재노출은 ‘내 홍보’의 ‘다시 홍보하기’를 이용해주세요.{" "}
+          중복 검사에 걸린 글은 중복 등록권 1장으로 추가 등록할 수 있어요. 기존 글을 다시 노출하려면 ‘내 홍보’의 ‘다시 홍보하기’를 이용해주세요.{" "}
           <Link href="/policy#duplicates" target="_blank" className="font-semibold underline">중복 게시·도배 기준</Link>
         </p>
 
@@ -1236,7 +1258,24 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
             <p><Link href="/policy#threads" className="underline">공식 SNS 홍보 운영정책</Link></p>
           </div>
         </div>}
-        <div className="flex shrink-0 items-center justify-end gap-2 sm:ml-auto">
+        <div className="flex flex-wrap items-center justify-end gap-2 sm:ml-auto">
+          {mode === "create" && (
+            <button
+              type="button"
+              disabled={pending || busyCount > 0}
+              onClick={() => {
+                try {
+                  saveDraft();
+                  setDraftNotice({ text: "이 브라우저에 임시 저장했어요.", error: false });
+                } catch {
+                  setDraftNotice({ text: "임시 저장에 실패했어요. 작성 내용을 복사해 보관해주세요.", error: true });
+                }
+              }}
+              className="btn btn-outline btn-lg shrink-0"
+            >
+              임시저장
+            </button>
+          )}
           <Link href={mode === "edit" && post ? `/post/${post.id}` : "/"} className="btn btn-outline btn-lg shrink-0">
             취소
           </Link>
@@ -1246,6 +1285,11 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
           </button>
         </div>
         </div>
+        {mode === "create" && draftNotice && (
+          <p role="status" className={draftNotice.error ? "text-sm text-brand-dark" : "text-sm text-muted"}>
+            {draftNotice.text}
+          </p>
+        )}
       </div>
 
       {/* 미리보기 */}

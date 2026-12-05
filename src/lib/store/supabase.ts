@@ -81,6 +81,17 @@ function inputToRow(i: PostInput): Row {
   };
 }
 
+export async function createDuplicatePost(authorId: string, input: PostInput, expiresAt: string | null, ticketId: number) {
+  const { data, error } = await sb().rpc("create_post_with_duplicate_ticket", {
+    p_user_id: authorId,
+    p_ticket_id: ticketId,
+    p_post: { ...inputToRow(input), expires_at: expiresAt },
+    p_images: input.images,
+  });
+  if (error) fail("posts.duplicate_ticket", error);
+  return data === null ? null : Number(data);
+}
+
 function toProfile(r: Row): Profile {
   return {
     id: r.id as string,
