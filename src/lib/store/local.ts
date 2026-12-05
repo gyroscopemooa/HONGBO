@@ -10,6 +10,7 @@ import { AD_PREMIUM_SLOTS, adEndsAt, bannerAvailability, isAdLive, nextFreeSlot,
 import type { Ad, Banner, EventType, Notice, Post, Profile, Report } from "../types";
 import { collectRank, finishRanking, type DailyRankEntry } from "../daily-ranking";
 import type { EventInput, ListQuery, ListResult, NewReport, Stats, Store } from "./types";
+import { rankWeeklyPosts, tallyWeeklyScores } from "../weekly-popularity";
 
 /**
  * 파일 기반 로컬 저장소 (.data/db.json).
@@ -248,10 +249,10 @@ export const localStore: Store = {
   async listPosts(q): Promise<ListResult> {
     const db = load();
     const now = Date.now();
-    const all = sortPosts(
-      db.posts.filter((p) => matches(p, q, now)),
-      q,
-    );
+    const candidates = db.posts.filter((p) => matches(p, q, now));
+    const all = q.sort === "weekly"
+      ? rankWeeklyPosts(candidates, tallyWeeklyScores(db.events, now))
+      : sortPosts(candidates, q);
     const pageSize = q.pageSize ?? 20;
     const page = Math.max(1, q.page ?? 1);
     return { items: clone(all.slice((page - 1) * pageSize, page * pageSize).map(normalizeLegacyPost)), total: all.length };

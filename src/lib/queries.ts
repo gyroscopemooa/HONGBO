@@ -97,7 +97,7 @@ export function getHomeData() {
 }
 
 async function loadHomeData() {
-  const [popular, latest, published, side, strip, notices, premium, adBanners, house, exclusive] = await Promise.all([
+  const [popular, latest, published, side, strip, notices, premium, adBanners, house, exclusive, weekly] = await Promise.all([
     getPopularPosts(22),
     store.listPosts({ publicOnly: true, sort: "latest", pageSize: 20 }),
     store.listPosts({ publicOnly: true, sort: "published", pageSize: 20 }),
@@ -108,12 +108,13 @@ async function loadHomeData() {
     getLiveBannerAds(),
     store.getPost(HOUSE_AD_POST_ID).catch(() => null),
     store.listPosts({ publicOnly: true, benefit: "exclusive", sort: "latest", page: 1, pageSize: 10 }),
+    store.listPosts({ publicOnly: true, sort: "weekly", pageSize: 22 }).catch(() => null),
   ]);
   // 프리미엄은 운영자 광고를 고정하고, 와이드는 실제 유료 광고를 우선합니다.
   const houseOk = house && isPostPublic(house) ? house : null;
   const premiumOut = houseOk ? pinFirst(premium, houseOk) : premium;
   const pinnedBanner = houseOk ? adBanners.items.find(({ post }) => post.id === houseOk.id) ?? { post: houseOk, creative: null } : null;
-  return { popular, latest: latest.items, published: published.items, sideBanners: side, stripBanners: strip, notices, premium: premiumOut, adBanners, pinnedBanner, exclusive };
+  return { popular, weekly: weekly?.items ?? null, latest: latest.items, published: published.items, sideBanners: side, stripBanners: strip, notices, premium: premiumOut, adBanners, pinnedBanner, exclusive };
 }
 
 export function isPostPublic(p: Pick<Post, "status" | "expiresAt">): boolean {

@@ -12,7 +12,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   return {
     title: p.region ? `${p.region} 지역 홍보` : "지역별 홍보",
     description: "우리 동네 가게와 서비스를 지역별로 찾아보세요.",
-    alternates: { canonical: buildHref("/region", { region: p.region }) },
+    alternates: { canonical: buildHref("/region", { region: p.region, sort: p.sort === "latest" ? undefined : p.sort, page: p.page > 1 ? p.page : undefined }) },
   };
 }
 
@@ -27,11 +27,11 @@ export default async function RegionPage({ searchParams }: Props) {
     <>
       <div className="wrap pt-6 sm:pt-8">
         <nav aria-label="지역 선택" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-          <Link href="/region" className={chip(!params.region)}>
+          <Link href={buildHref("/region", { sort: params.sort === "latest" ? undefined : params.sort })} className={chip(!params.region)}>
             전체 지역
           </Link>
           {REGIONS.map((r) => (
-            <Link key={r} href={buildHref("/region", { region: r })} className={chip(params.region === r)} aria-current={params.region === r ? "page" : undefined}>
+            <Link key={r} href={buildHref("/region", { region: r, sort: params.sort === "latest" ? undefined : params.sort })} className={chip(params.region === r)} aria-current={params.region === r ? "page" : undefined}>
               {r}
             </Link>
           ))}

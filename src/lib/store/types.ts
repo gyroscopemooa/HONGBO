@@ -5,7 +5,7 @@ import type { Ad, AdCreative, Banner, EventType, Notice, Post, PostInput, PostSt
 
 import type { DailyRankEntry } from "../daily-ranking";
 
-export type ListSort = "latest" | "published" | "popular";
+export type ListSort = "latest" | "published" | "popular" | "weekly";
 
 export interface ListQuery {
   category?: CategorySlug;

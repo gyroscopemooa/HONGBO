@@ -3,7 +3,7 @@ import { Trophy } from "lucide-react";
 import type { Post } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function RankList({ posts, title = "실시간 인기글", limit = 10 }: { posts: Post[]; title?: string; limit?: number }) {
+export function RankList({ posts, title = "실시간 인기글", limit = 10, moreHref, emptyMessage }: { posts: Post[]; title?: string; limit?: number; moreHref?: string; emptyMessage?: string }) {
   return (
     <section aria-label={title} className="h-full min-w-0 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
       <h2 className="mb-3 flex items-center gap-2 text-[19px] font-extrabold tracking-[-0.04em]">
@@ -12,6 +12,7 @@ export function RankList({ posts, title = "실시간 인기글", limit = 10 }: {
         </span>
         {title}
       </h2>
+      {posts.length === 0 && emptyMessage && <p className="px-1 py-3 text-sm text-muted">{emptyMessage}</p>}
       <ol className="space-y-0.5">
         {posts.slice(0, limit).map((p, i) => (
           <li key={p.id}>
@@ -29,6 +30,7 @@ export function RankList({ posts, title = "실시간 인기글", limit = 10 }: {
           </li>
         ))}
       </ol>
+      {moreHref && <Link href={moreHref} prefetch={false} className="mt-3 block text-center text-sm font-semibold text-muted hover:text-brand">더보기</Link>}
     </section>
   );
 }

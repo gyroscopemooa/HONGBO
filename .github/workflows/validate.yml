@@ -22,6 +22,7 @@ jobs:
       - run: npx tsx --test src/lib/specialty-categories.test.ts src/lib/promotion-fields.test.ts
       - run: node --test scripts/test-post-comment-count.cjs scripts/test-post-comments.cjs
       - run: node --test scripts/test-popular-sort.cjs
+      - run: npx tsx --test src/lib/weekly-popularity.test.ts
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build

@@ -38,7 +38,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const { popular, latest, published, sideBanners, stripBanners, notices, premium, adBanners, pinnedBanner, exclusive } = await getHomeData();
+  const { popular, weekly, latest, published, sideBanners, stripBanners, notices, premium, adBanners, pinnedBanner, exclusive } = await getHomeData();
   // 하단 게시판 최신글: 어느 하나가 실패해도 홈 화면은 정상 표시합니다.
   const [reviewBoard, communityBoard, meetupBoard, heroAdRows] = await Promise.all([
     listReviews({ pageSize: 5 }).catch(() => ({ items: [], total: 0 })),
@@ -171,7 +171,7 @@ export default async function HomePage() {
         </Link>
       </div>
 
-      <Carousel title="인기 홍보" icon={<Flame className="text-brand" size={22} fill="currentColor" aria-hidden />} moreHref="/posts?sort=popular">
+      <Carousel title="누적 인기 홍보" icon={<Flame className="text-brand" size={22} fill="currentColor" aria-hidden />} moreHref="/posts?sort=popular">
         {popular.slice(0, 12).map((p, i) => (
           <li key={p.id}>
             <PostCard post={p} eager={i < 6} rank={i + 1} />
@@ -198,12 +198,15 @@ export default async function HomePage() {
           <h2 className="flex items-center gap-2 text-[22px] font-extrabold tracking-[-0.04em]">
             <Siren size={22} className="text-brand" aria-hidden /> 전체 홍보글
           </h2>
-          <div className="flex items-center gap-2 text-[13.5px] font-semibold">
+          <div className="flex flex-wrap items-center gap-2 text-[13.5px] font-semibold">
             <Link href="/posts?sort=latest" className="rounded-full bg-ink px-3.5 py-1.5 text-white">
               최신순
             </Link>
             <Link href="/posts?sort=popular" className="rounded-full border border-line bg-white px-3.5 py-1.5 text-ink-2 hover:text-brand">
-              인기순
+              누적 인기순
+            </Link>
+            <Link href="/posts?sort=weekly" prefetch={false} className="rounded-full border border-line bg-white px-3.5 py-1.5 text-ink-2 hover:text-brand">
+              7일 인기순
             </Link>
           </div>
         </div>
@@ -236,7 +239,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <RankList posts={popular} limit={22} />
+        <RankList posts={weekly ?? []} title="최근 7일 인기글" limit={22} moreHref="/posts?sort=weekly" emptyMessage={weekly === null ? "인기글을 불러오지 못했어요." : "최근 7일간 반응이 있는 글이 없어요."} />
 
         <aside aria-label="사이드" className="min-w-0 space-y-4">
           {sideBanners[0] && <PromoBanner banner={sideBanners[0]} className="min-h-[132px]" />}

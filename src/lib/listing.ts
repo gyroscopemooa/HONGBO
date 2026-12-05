@@ -6,7 +6,7 @@ import { cleanQuery, parsePositiveInt, pickFirst } from "./utils";
 export type SearchParams = Record<string, string | string[] | undefined>;
 
 export interface ListParams {
-  sort: "latest" | "popular" | "published";
+  sort: "latest" | "popular" | "published" | "weekly";
   page: number;
   region?: string;
   q: string;
@@ -23,7 +23,7 @@ export function parseListParams(sp: SearchParams, defaultSort: ListParams["sort"
   const service = pickFirst(sp.service);
   const price = pickFirst(sp.price);
   return {
-    sort: sortRaw === "popular" || sortRaw === "latest" || sortRaw === "published" ? sortRaw : defaultSort,
+    sort: sortRaw === "weekly" || sortRaw === "popular" || sortRaw === "latest" || sortRaw === "published" ? sortRaw : defaultSort,
     page: Math.min(parsePositiveInt(sp.page, 1), 500),
     region: isRegion(region) ? region : undefined,
     q: cleanQuery(sp.q),

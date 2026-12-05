@@ -9,6 +9,7 @@ import { AD_PREMIUM_SLOTS, adEndsAt, bannerAvailability, isAdLive, nextFreeSlot,
 import type { Ad, AdCreative, Banner, Notice, Post, PostExtra, PostInput, PostStatus, Profile, Report } from "../types";
 import { collectRank, finishRanking, type DailyRankEntry, type RankPost } from "../daily-ranking";
 import type { EventInput, ListResult, NewReport, Stats, Store } from "./types";
+import { rankWeeklyPosts, WEEKLY_POPULAR_HOURS } from "../weekly-popularity";
 
 /** Supabase(Postgres) 저장소 — 운영 환경용 */
 
@@ -146,10 +147,33 @@ async function replaceImages(postId: number, images: string[]) {
 /** ilike 패턴에서 의미를 가지는 문자를 이스케이프 */
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (m) => `\\${m}`);
 
+// RPC는 DB에서 유효 이벤트를 집계합니다. 짧은 캐시로 목록/홈의 반복 계산을 줄입니다.
+let weeklyCache: { at: number; data: Promise<Map<number, number>> } | undefined;
+async function weeklyScores() {
+  if (weeklyCache && Date.now() - weeklyCache.at < 45_000) return weeklyCache.data;
+  const data = (async () => {
+    const scores = new Map<number, number>();
+    for (let offset = 0; ; offset += 500) {
+      const { data: rows, error } = await sb().rpc("popular_scores", {
+        p_hours: WEEKLY_POPULAR_HOURS, p_limit: 2147483647,
+      }).order("score", { ascending: false }).order("post_id", { ascending: true }).range(offset, offset + 499);
+      if (error) fail("events.weekly", error);
+      for (const row of (rows ?? []) as Row[]) scores.set(Number(row.post_id), Number(row.score));
+      if (!rows || rows.length < 500) break;
+    }
+    return scores;
+  })();
+  weeklyCache = { at: Date.now(), data };
+  data.catch(() => { if (weeklyCache?.data === data) weeklyCache = undefined; });
+  return data;
+}
+
 export const supabaseStore: Store = {
   async listPosts(q): Promise<ListResult> {
     const now = iso(new Date());
-    let qb = sb().from("posts").select(POST_SELECT, { count: "exact" }).is("post_comments.deleted_at", null);
+    const weekly = q.sort === "weekly";
+    let qb = sb().from("posts").select(weekly ? "id,published_at" : POST_SELECT, { count: "exact" });
+    if (!weekly) qb = qb.is("post_comments.deleted_at", null);
 
     if (q.publicOnly) qb = qb.eq("status", "active").or(`expires_at.is.null,expires_at.gt.${now}`);
     if (q.status) {
@@ -194,6 +218,28 @@ export const supabaseStore: Store = {
       for (const w of q.q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6)) {
         qb = qb.ilike("search_text", `%${escapeLike(w)}%`);
       }
+    }
+
+    if (weekly) {
+      const scores = await weeklyScores();
+      if (!scores.size) return { items: [], total: 0 };
+      // 기존 목록의 필터를 그대로 적용한 뒤 전체 후보를 점수순으로 정렬하고 페이지를 나눕니다.
+      const candidates: { id: number; publishedAt: string }[] = [];
+      let lastId = 0;
+      qb = qb.order("id", { ascending: true }).limit(500);
+      for (;;) {
+        const { data, error } = await qb.gt("id", lastId);
+        if (error) fail("posts.weekly", error);
+        const rows = (data ?? []) as unknown as Row[];
+        for (const row of rows) candidates.push({ id: Number(row.id), publishedAt: String(row.published_at) });
+        if (rows.length < 500) break;
+        lastId = Number(rows[rows.length - 1].id);
+      }
+      const ranked = rankWeeklyPosts(candidates, scores);
+      const size = q.pageSize ?? 20;
+      const page = Math.max(1, q.page ?? 1);
+      const posts = await this.getPosts(ranked.slice((page - 1) * size, page * size).map(p => p.id));
+      return { items: posts.filter((p): p is Post => !!p && (!q.publicOnly || (p.status === "active" && (!p.expiresAt || Date.parse(p.expiresAt) > Date.now())))), total: ranked.length };
     }
 
     if (q.sort === "popular") {

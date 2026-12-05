@@ -1,7 +1,7 @@
 import { promotionFields, own, SALE_KINDS, PERIOD_FILTERS } from "@/lib/promotion-fields";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Flame, Clock, FilePlus, ChevronDown } from "lucide-react";
+import { Flame, Clock, FilePlus, ChevronDown, TrendingUp } from "lucide-react";
 import { PAGE_SIZE, SERVICE_FIELDS, SERVICE_PRICE_FILTERS, GENERAL_SERVICE_FIELDS, isGeneralServiceField, isIndependentService, isServiceCategory, type CategorySlug } from "@/lib/constants";
 import { buildHref, type ListParams } from "@/lib/listing";
 import { getPopularPosts } from "@/lib/queries";
@@ -93,7 +93,7 @@ export async function ListView({
     cn("block rounded-md px-3 py-2 text-sm leading-5 hover:bg-soft focus-visible:outline focus-visible:outline-2", active ? "bg-soft font-bold text-ink" : "text-ink-2");
 
   // 결과가 없을 때 사이트가 끊겨 보이지 않도록 인기 홍보를 대신 보여줍니다.
-  const fallback = total === 0 ? (await getPopularPosts(5)).filter((p) => !category || p.category !== category).slice(0, 5) : [];
+  const fallback = total === 0 && params.sort !== "weekly" ? (await getPopularPosts(5)).filter((p) => !category || p.category !== category).slice(0, 5) : [];
 
   return (
     <div className="wrap py-6 sm:py-8">
@@ -152,7 +152,10 @@ export async function ListView({
             <FilePlus size={15} aria-hidden /> 신규 등록순
           </Link>
           <Link href={href({ sort: "popular", page: undefined })} className={tab(params.sort === "popular")}>
-            <Flame size={15} aria-hidden /> 인기순
+            <Flame size={15} aria-hidden /> 누적 인기순
+          </Link>
+          <Link href={href({ sort: "weekly", page: undefined })} className={tab(params.sort === "weekly")} aria-current={params.sort === "weekly" ? "page" : undefined} prefetch={false}>
+            <TrendingUp size={15} aria-hidden /> 7일 인기순
           </Link>
         </div>
         <div className="flex items-center gap-3">
@@ -167,13 +170,13 @@ export async function ListView({
         </div>
       </div>
 
-      {params.sort === "popular" && <p className="mb-3 text-xs text-muted">유효 조회수와 외부 링크 클릭을 기준으로 정렬합니다. (클릭 1회 = 조회 3회)</p>}
+      {(params.sort === "popular" || params.sort === "weekly") && <p className="mb-3 text-xs text-muted">{params.sort === "weekly" ? "최근 7일 동안 유효 조회·클릭이 발생한 홍보글만 표시합니다." : "전체 누적 유효 조회수와 외부 링크 클릭을 기준으로 정렬합니다."} (클릭 1회 = 조회 3회)</p>}
       {hasPriceFilter && params.page === 1 && <ServiceGuideCards guides={isIndependentService(category) ? SERVICE_GUIDES.filter(g => g.field === category) : params.service === "psychology" ? SERVICE_GUIDES.filter(g => g.field === "psych-test" || g.field === "counseling") : params.service ? SERVICE_GUIDES.filter(g => g.field === params.service) : SERVICE_GUIDES.filter(g => isGeneralServiceField(g.field))} heading={isIndependentService(category) ? `${SERVICE_FIELDS[category].name} 이용 가이드` : params.service ? `${SERVICE_FIELDS[params.service].name} 이용 가이드` : "전문 서비스 이용 가이드"} />}
       {total === 0 ? (
         <>
           <EmptyState
-            title={emptyTitle ?? (query ? `'${query}'에 대한 홍보글이 없어요` : "아직 등록된 홍보글이 없어요")}
-            description={query ? "다른 검색어를 입력하거나, 직접 홍보글을 올려보세요." : "첫 번째 홍보글의 주인공이 되어보세요."}
+            title={params.sort === "weekly" ? "최근 7일간 반응이 있는 홍보글이 없어요" : emptyTitle ?? (query ? `'${query}'에 대한 홍보글이 없어요` : "아직 등록된 홍보글이 없어요")}
+            description={params.sort === "weekly" ? "누적 인기순이나 최신순에서 더 많은 홍보글을 확인해 보세요." : query ? "다른 검색어를 입력하거나, 직접 홍보글을 올려보세요." : "첫 번째 홍보글의 주인공이 되어보세요."}
           />
           {fallback.length > 0 && (
             <section className="mt-10" aria-label="다른 인기 홍보">

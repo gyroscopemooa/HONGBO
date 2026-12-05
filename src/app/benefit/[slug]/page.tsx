@@ -14,7 +14,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return {
     title: info.title,
     description: info.desc,
-    alternates: { canonical: buildHref(`/benefit/${slug}`, { sort: p.sort === "popular" ? "popular" : undefined, page: p.page > 1 ? p.page : undefined }) },
+    alternates: { canonical: buildHref(`/benefit/${slug}`, { sort: p.sort === "latest" ? undefined : p.sort, page: p.page > 1 ? p.page : undefined }) },
     openGraph: { title: info.title, description: info.desc, type: "website" },
   };
 }
