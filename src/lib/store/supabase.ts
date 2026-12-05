@@ -273,7 +273,7 @@ export const supabaseStore: Store = {
     const page = Math.max(1, q.page ?? 1);
     const { data, error, count } = await qb.range((page - 1) * pageSize, page * pageSize - 1);
     if (error) fail("posts.list", error);
-    return { items: (data as Row[]).map(toPost), total: count ?? 0 };
+    return { items: (data as unknown as Row[]).map(toPost), total: count ?? 0 };
   },
 
   async getPosts(ids) {
