@@ -36,11 +36,11 @@ function fromRow(r: DbRow): MeetupPost {
   return { id: r.id, authorId: r.author_id, nickname: profile?.nickname ?? "탈퇴한 회원", title: r.title, body: r.body, createdAt: r.created_at };
 }
 
-export async function listMeetup({ page = 1, pageSize = 20, query = "" }: { page?: number; pageSize?: number; query?: string } = {}) {
+export async function listMeetup({ page = 1, pageSize = 20, query = "", includeTotal = true }: { page?: number; pageSize?: number; query?: string; includeTotal?: boolean } = {}) {
   const offset = (page - 1) * pageSize;
   const term = query.replace(/[%_,().\\]/g, " ").trim();
   if (supabaseConfigured()) {
-    let request = getAdminClient().from("meetup_posts").select(SELECT, { count: "exact" }).eq("status", "active");
+    let request = getAdminClient().from("meetup_posts").select(SELECT, includeTotal ? { count: "exact" } : {}).eq("status", "active");
     if (term) request = request.or(`title.ilike.%${term}%,body.ilike.%${term}%`);
     const { data, count, error } = await request.order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + pageSize - 1);
     if (error) throw error;

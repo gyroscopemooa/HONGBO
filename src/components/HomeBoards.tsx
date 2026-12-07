@@ -40,7 +40,7 @@ function Board({ title, href, writeHref, writeLabel, icon, empty, children, coun
 const rowCls = "block rounded-lg px-1.5 py-2.5 hover:bg-soft";
 
 /** 홈 하단: 후기·리뷰 / 커뮤니티 / 홍보소모임 최신글 */
-export function HomeBoards({ reviews, community, meetup }: { reviews: Review[]; community: CommunityPost[]; meetup: MeetupPost[] }) {
+export function HomeBoards({ reviews, community, meetup }: { reviews: Pick<Review, "id" | "category" | "targetName" | "rating" | "title" | "nickname" | "createdAt">[]; community: Pick<CommunityPost, "id" | "topic" | "title" | "publishedAt" | "createdAt">[]; meetup: Pick<MeetupPost, "id" | "title" | "body" | "nickname" | "createdAt">[] }) {
   return (
     <section aria-label="게시판 최신글" className="wrap pt-8">
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-stretch gap-5 lg:grid-cols-3">

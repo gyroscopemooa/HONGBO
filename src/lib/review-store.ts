@@ -61,13 +61,14 @@ export interface ListReviewsArgs {
   pageSize?: number;
   query?: string;
   category?: string;
+  includeTotal?: boolean;
 }
 
-export async function listReviews({ page = 1, pageSize = 20, query = "", category = "" }: ListReviewsArgs = {}) {
+export async function listReviews({ page = 1, pageSize = 20, query = "", category = "", includeTotal = true }: ListReviewsArgs = {}) {
   const offset = (page - 1) * pageSize;
   const term = query.replace(/[%_,().\\]/g, " ").trim();
   if (supabaseConfigured()) {
-    let request = getAdminClient().from("review_posts").select(SELECT, { count: "exact" }).eq("status", "active");
+    let request = getAdminClient().from("review_posts").select(SELECT, includeTotal ? { count: "exact" } : {}).eq("status", "active");
     if (category) request = request.eq("category", category);
     if (term) request = request.or(`title.ilike.%${term}%,body.ilike.%${term}%,target_name.ilike.%${term}%`);
     const { data, count, error } = await request.order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + pageSize - 1);

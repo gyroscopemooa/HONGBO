@@ -15,10 +15,10 @@ function writeLocal(posts: CommunityPost[]) {
   fs.writeFileSync(`${file}.tmp`, JSON.stringify(posts, null, 2), "utf8");
   fs.renameSync(`${file}.tmp`, file);
 }
-export async function listCommunity({ page = 1, pageSize = 12, topic, query = "", admin = false, exclude }: { page?: number; pageSize?: number; topic?: string; query?: string; admin?: boolean; exclude?: string } = {}) {
+export async function listCommunity({ page = 1, pageSize = 12, topic, query = "", admin = false, exclude, includeTotal = true }: { page?: number; pageSize?: number; topic?: string; query?: string; admin?: boolean; exclude?: string; includeTotal?: boolean } = {}) {
   const offset = (page - 1) * pageSize;
   if (supabaseConfigured()) {
-    let request = getAdminClient().from("community_posts").select("*", { count: "exact" });
+    let request = getAdminClient().from("community_posts").select("*", includeTotal ? { count: "exact" } : {});
     if (!admin) request = request.eq("content->>status", "published");
     if (topic) request = request.eq("content->>topic", topic);
     if (exclude) request = request.neq("id", exclude);

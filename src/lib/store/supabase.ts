@@ -10,6 +10,7 @@ import type { Ad, AdCreative, Banner, Notice, Post, PostExtra, PostInput, PostSt
 import { collectRank, finishRanking, type DailyRankEntry, type RankPost } from "../daily-ranking";
 import type { EventInput, ListResult, NewReport, Stats, Store } from "./types";
 import { rankWeeklyPosts, WEEKLY_POPULAR_HOURS } from "../weekly-popularity";
+import { edgePublicCache } from "../edge-public-cache";
 
 /** Supabase(Postgres) 저장소 — 운영 환경용 */
 
@@ -158,25 +159,33 @@ async function replaceImages(postId: number, images: string[]) {
 /** ilike 패턴에서 의미를 가지는 문자를 이스케이프 */
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (m) => `\\${m}`);
 
-// 7일 인기 점수만 최대 1시간 재사용합니다. 공개 상태와 만료 여부는 목록 조회에서 별도로 확인합니다.
-let weeklyCache: { at: number; data: Promise<Map<number, number>> } | undefined;
-async function weeklyScores() {
-  if (weeklyCache && Date.now() - weeklyCache.at < 60 * 60_000) return weeklyCache.data;
-  const data = (async () => {
-    const scores = new Map<number, number>();
-    for (let offset = 0; ; offset += 500) {
-      const { data: rows, error } = await sb().rpc("popular_scores", {
-        p_hours: WEEKLY_POPULAR_HOURS, p_limit: 2147483647,
-      }).order("score", { ascending: false }).order("post_id", { ascending: true }).range(offset, offset + 499);
-      if (error) fail("events.weekly", error);
-      for (const row of (rows ?? []) as Row[]) scores.set(Number(row.post_id), Number(row.score));
-      if (!rows || rows.length < 500) break;
+// Cache score pairs only. Public status/expiry is checked again when posts are fetched.
+async function loadWeeklyScores(): Promise<[number, number][]> {
+  const scores = new Map<number, number>();
+  for (let offset = 0; ; offset += 500) {
+    const { data: rows, error } = await sb().rpc("popular_scores", {
+      p_hours: WEEKLY_POPULAR_HOURS, p_limit: 2147483647,
+    }).order("score", { ascending: false }).order("post_id", { ascending: true }).range(offset, offset + 499);
+    if (error) fail("events.weekly", error);
+    for (const row of (rows ?? []) as Row[]) {
+      const id = Number(row.post_id), score = Number(row.score);
+      if (Number.isSafeInteger(id) && id > 0 && Number.isFinite(score) && score > 0) scores.set(id, score);
     }
-    return scores;
-  })();
+    if (!rows || rows.length < 500) break;
+  }
+  return [...scores.entries()];
+}
+
+let weeklyCache: { at: number; data: Promise<[number, number][]> } | undefined;
+function localWeeklyScores() {
+  if (weeklyCache && Date.now() - weeklyCache.at < 60 * 60_000) return weeklyCache.data;
+  const data = loadWeeklyScores();
   weeklyCache = { at: Date.now(), data };
   data.catch(() => { if (weeklyCache?.data === data) weeklyCache = undefined; });
   return data;
+}
+async function weeklyScores() {
+  return new Map(await edgePublicCache("weekly-score-pairs-168h-v1", 3600, loadWeeklyScores, localWeeklyScores));
 }
 
 export const supabaseStore: Store = {

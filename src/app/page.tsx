@@ -31,6 +31,7 @@ import { getHomeData, timedPublicCache } from "@/lib/queries";
 import { isHeroLive } from "@/lib/hero-ads";
 import { listReviews } from "@/lib/review-store";
 import { siteUrl } from "@/lib/utils";
+import { edgePublicCache } from "@/lib/edge-public-cache";
 
 export const metadata: Metadata = {
   title: { absolute: SITE.seoTitle },
@@ -38,18 +39,33 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-const homeReviews = timedPublicCache(5 * 60_000, () => listReviews({ pageSize: 5 }));
-const homeCommunity = timedPublicCache(5 * 60_000, () => listCommunity({ pageSize: 5 }));
-const homeMeetups = timedPublicCache(5 * 60_000, () => listMeetup({ pageSize: 5 }));
+// Only fields already rendered in the public homepage preview are shared.
+async function loadHomeReviews() {
+  const { items } = await listReviews({ pageSize: 5, includeTotal: false });
+  return items.map(({ id, category, targetName, rating, title, nickname, createdAt }) =>
+    ({ id, category, targetName, rating, title, nickname, createdAt }));
+}
+async function loadHomeCommunity() {
+  const { items } = await listCommunity({ pageSize: 5, includeTotal: false });
+  return items.map(({ id, topic, title, publishedAt, createdAt }) =>
+    ({ id, topic, title, publishedAt, createdAt }));
+}
+async function loadHomeMeetups() {
+  const { items } = await listMeetup({ pageSize: 5, includeTotal: false });
+  return items.map(({ id, title, body, nickname, createdAt }) => ({ id, title, body, nickname, createdAt }));
+}
+const homeReviews = timedPublicCache(5 * 60_000, loadHomeReviews);
+const homeCommunity = timedPublicCache(5 * 60_000, loadHomeCommunity);
+const homeMeetups = timedPublicCache(5 * 60_000, loadHomeMeetups);
 const homeHeroAds = timedPublicCache(45_000, () => listHeroAds({ liveOnly: true }));
 
 export default async function HomePage() {
   const { popular, weekly, latest, published, sideBanners, stripBanners, notices, premium, adBanners, pinnedBanner, exclusive } = await getHomeData();
   // 하단 게시판 최신글: 어느 하나가 실패해도 홈 화면은 정상 표시합니다.
   const [reviewBoard, communityBoard, meetupBoard, heroAdRows] = await Promise.all([
-    homeReviews.get().catch(() => ({ items: [], total: 0 })),
-    homeCommunity.get().catch(() => ({ items: [], total: 0 })),
-    homeMeetups.get().catch(() => ({ items: [], total: 0 })),
+    edgePublicCache("home-reviews-preview-v1", 300, loadHomeReviews, homeReviews.get).catch(() => []),
+    edgePublicCache("home-community-preview-v1", 300, loadHomeCommunity, homeCommunity.get).catch(() => []),
+    edgePublicCache("home-meetups-preview-v1", 300, loadHomeMeetups, homeMeetups.get).catch(() => []),
     // 슬라이드 광고 테이블이 아직 없어도 홈은 정상 표시합니다.
     homeHeroAds.get().catch(() => []),
   ]);
@@ -256,7 +272,7 @@ export default async function HomePage() {
         </aside>
       </div>
 
-      <HomeBoards reviews={reviewBoard.items} community={communityBoard.items} meetup={meetupBoard.items} />
+      <HomeBoards reviews={reviewBoard} community={communityBoard} meetup={meetupBoard} />
 
       <div className="wrap pt-5"><CommunityLatest limit={5} title="회원 커뮤니티 최신글" /></div>
 
