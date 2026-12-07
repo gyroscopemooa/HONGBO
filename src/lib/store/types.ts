@@ -23,6 +23,8 @@ export interface ListQuery {
   sort?: ListSort;
   page?: number;
   pageSize?: number;
+  /** false면 목록의 전체 건수 조회를 생략합니다. items만 사용하는 호출 전용입니다. */
+  includeTotal?: boolean;
   /** true 면 공개 조건(상태 active + 만료 전)인 글만 */
   publicOnly?: boolean;
   /** 관리자 필터: 상태 (expired 는 "active 이지만 기간이 지난 글") */

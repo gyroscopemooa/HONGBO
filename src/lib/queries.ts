@@ -15,6 +15,7 @@ export async function getPopularPosts(limit: number): Promise<Post[]> {
     sort: "popular",
     popularMode: "score",
     pageSize: Math.max(limit, 1),
+    includeTotal: false,
   });
   return items.slice(0, Math.max(limit, 0));
 }
@@ -76,45 +77,58 @@ export async function getTopAds(category?: string): Promise<Post[]> {
   return ads;
 }
 
-/** 홈 데이터는 모든 방문자에게 같으므로 서버 인스턴스 안에서 짧게(45초) 재사용해 DB 왕복을 줄입니다. 새 글은 최대 45초 늦게 보일 수 있어요. */
-const HOME_TTL_MS = 45_000;
-let homeCache: { at: number; data: ReturnType<typeof loadHomeData> } | null = null;
+/** 공개 데이터만 서버 인스턴스별로 재사용하고 동시 요청을 하나로 합칩니다. 실패는 캐시하지 않습니다. */
+export function timedPublicCache<T>(ttlMs: number, load: () => Promise<T>) {
+  let entry: { at: number; data: Promise<T> } | null = null;
+  const get = () => {
+    const now = Date.now();
+    if (entry && now - entry.at < ttlMs) return entry.data;
+    const data = Promise.resolve().then(load);
+    entry = { at: now, data };
+    data.catch(() => { if (entry?.data === data) entry = null; });
+    return data;
+  };
+  return { get, invalidate: () => { entry = null; } };
+}
+
+const homeCore = timedPublicCache(3 * 60_000, loadHomeCore);
+const homeAds = timedPublicCache(45_000, loadHomeAds);
 
 /** 댓글 등 카드 통계 변경 후 같은 인스턴스의 홈 캐시를 무효화합니다. */
 export function invalidateHomeData() {
-  homeCache = null;
+  homeCore.invalidate();
+  homeAds.invalidate();
 }
 
-export function getHomeData() {
-  const now = Date.now();
-  if (homeCache && now - homeCache.at < HOME_TTL_MS) return homeCache.data;
-  const data = loadHomeData();
-  homeCache = { at: now, data };
-  data.catch(() => {
-    if (homeCache?.data === data) homeCache = null;
-  });
-  return data;
+export async function getHomeData() {
+  const [core, ads] = await Promise.all([homeCore.get(), homeAds.get()]);
+  return { ...core, ...ads };
 }
 
-async function loadHomeData() {
-  const [popular, latest, published, side, strip, notices, premium, adBanners, house, exclusive, weekly] = await Promise.all([
+async function loadHomeCore() {
+  const [popular, latest, published, side, strip, notices, exclusive, weekly] = await Promise.all([
     getPopularPosts(22),
-    store.listPosts({ publicOnly: true, sort: "latest", pageSize: 20 }),
-    store.listPosts({ publicOnly: true, sort: "published", pageSize: 20 }),
+    store.listPosts({ publicOnly: true, sort: "latest", pageSize: 20, includeTotal: false }),
+    store.listPosts({ publicOnly: true, sort: "published", pageSize: 20, includeTotal: false }),
     store.listBanners({ activeOnly: true, placement: "side" }),
     store.listBanners({ activeOnly: true, placement: "strip" }),
     store.listNotices(5),
-    getLiveAdPosts("premium"),
-    getLiveBannerAds(),
-    store.getPost(HOUSE_AD_POST_ID).catch(() => null),
     store.listPosts({ publicOnly: true, benefit: "exclusive", sort: "latest", page: 1, pageSize: 10 }),
     store.listPosts({ publicOnly: true, sort: "weekly", pageSize: 22 }).catch(() => null),
   ]);
-  // 프리미엄은 운영자 광고를 고정하고, 와이드는 실제 유료 광고를 우선합니다.
+  return { popular, weekly: weekly?.items ?? null, latest: latest.items, published: published.items, sideBanners: side, stripBanners: strip, notices, exclusive };
+}
+
+async function loadHomeAds() {
+  const [premium, adBanners, house] = await Promise.all([
+    getLiveAdPosts("premium"),
+    getLiveBannerAds(),
+    store.getPost(HOUSE_AD_POST_ID).catch(() => null),
+  ]);
   const houseOk = house && isPostPublic(house) ? house : null;
   const premiumOut = houseOk ? pinFirst(premium, houseOk) : premium;
   const pinnedBanner = houseOk ? adBanners.items.find(({ post }) => post.id === houseOk.id) ?? { post: houseOk, creative: null } : null;
-  return { popular, weekly: weekly?.items ?? null, latest: latest.items, published: published.items, sideBanners: side, stripBanners: strip, notices, premium: premiumOut, adBanners, pinnedBanner, exclusive };
+  return { premium: premiumOut, adBanners, pinnedBanner };
 }
 
 export function isPostPublic(p: Pick<Post, "status" | "expiresAt">): boolean {

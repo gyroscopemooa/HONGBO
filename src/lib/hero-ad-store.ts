@@ -55,6 +55,10 @@ export async function listHeroAds(opts: { requestedBy?: string; liveOnly?: boole
     let q = getAdminClient().from("hero_ads").select("*").order("created_at", { ascending: false }).limit(500);
     if (opts.requestedBy) q = q.eq("requested_by", opts.requestedBy);
     if (opts.status) q = q.eq("status", opts.status);
+    if (opts.liveOnly) {
+      const now = new Date().toISOString();
+      q = q.eq("status", "active").lte("starts_at", now).gt("ends_at", now);
+    }
     const { data, error } = await q;
     if (error) throw error;
     rows = ((data ?? []) as Row[]).map(fromRow);

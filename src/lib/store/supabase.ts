@@ -158,10 +158,10 @@ async function replaceImages(postId: number, images: string[]) {
 /** ilike 패턴에서 의미를 가지는 문자를 이스케이프 */
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (m) => `\\${m}`);
 
-// RPC는 DB에서 유효 이벤트를 집계합니다. 짧은 캐시로 목록/홈의 반복 계산을 줄입니다.
+// 7일 인기 점수만 최대 1시간 재사용합니다. 공개 상태와 만료 여부는 목록 조회에서 별도로 확인합니다.
 let weeklyCache: { at: number; data: Promise<Map<number, number>> } | undefined;
 async function weeklyScores() {
-  if (weeklyCache && Date.now() - weeklyCache.at < 45_000) return weeklyCache.data;
+  if (weeklyCache && Date.now() - weeklyCache.at < 60 * 60_000) return weeklyCache.data;
   const data = (async () => {
     const scores = new Map<number, number>();
     for (let offset = 0; ; offset += 500) {
@@ -183,68 +183,70 @@ export const supabaseStore: Store = {
   async listPosts(q): Promise<ListResult> {
     const now = iso(new Date());
     const weekly = q.sort === "weekly";
-    let qb = sb().from("posts").select(weekly ? "id,published_at" : POST_SELECT, { count: "exact" });
-    if (!weekly) qb = qb.is("post_comments.deleted_at", null);
+    const buildQuery = () => {
+      let qb = sb().from("posts").select(weekly ? "id,published_at" : POST_SELECT, weekly || q.includeTotal === false ? {} : { count: "exact" });
+      if (!weekly) qb = qb.is("post_comments.deleted_at", null);
 
-    if (q.publicOnly) qb = qb.eq("status", "active").or(`expires_at.is.null,expires_at.gt.${now}`);
-    if (q.status) {
-      if (q.status === "expired") qb = qb.or(`status.eq.expired,and(status.eq.active,expires_at.lte.${now})`);
-      else if (q.status === "active") qb = qb.eq("status", "active").or(`expires_at.is.null,expires_at.gt.${now}`);
-      else qb = qb.eq("status", q.status);
-    }
-    if (q.category === "services") {
-      qb = qb.in("category", ["services", "occupational-therapy"])
-        .or("extra->>serviceField.is.null,extra->>serviceField.not.in.(photography,psych-test,counseling),category.eq.occupational-therapy");
-    } else if (isIndependentService(q.category)) {
-      qb = qb.or(`category.eq.${q.category},and(category.eq.services,extra->>serviceField.eq.${q.category})`);
-    } else if (q.category) qb = qb.eq("category", q.category);
-    if (q.service) {
-      if (q.service === "other") qb = qb.or("and(category.eq.services,extra->>serviceField.is.null),and(category.eq.services,extra->>serviceField.eq.other)");
-      else if (q.service === "therapy") qb = qb.or("and(category.eq.services,extra->>serviceField.eq.therapy),category.eq.occupational-therapy");
-      else qb = qb.eq("extra->>serviceField", q.service);
-    }
-    if (q.priceFilter === "listed") qb = qb.not("price", "is", null);
-    else if (q.priceFilter === "unlisted") qb = qb.is("price", null);
-    else if (q.priceFilter) qb = qb.contains("extra", { servicePriceBand: q.priceFilter });
-    if (q.promotionField) qb = qb.eq("extra->>promotionField", q.promotionField);
-    if (q.saleKind) qb = qb.eq("extra->>saleKind", q.saleKind);
-    if (q.period) {
-      const today = promotionKoreaDate();
-      if (q.period === "ongoing") qb = qb.eq("extra->>promotionMode","ongoing");
-      else if (q.period === "limited") qb = qb.eq("extra->>promotionMode","limited").not("extra->>promotionEnd","is",null);
-      else if (q.period === "today") qb = qb.eq("extra->>promotionEnd",today);
-      else if (q.period === "ended") qb = qb.lt("extra->>promotionEnd",today);
-      else qb = qb.gte("extra->>promotionEnd",today).lte("extra->>promotionEnd",datePlus(today,7));
-    }
-    if (q.region) qb = qb.eq("region", q.region);
-      if (q.tag) qb = qb.contains("tags", [q.tag]);
-    if (q.play && Object.values(q.play).some(Boolean)) qb = qb.contains("extra", {play:Object.fromEntries(Object.entries(q.play).filter(([,v])=>!!v))});
-    if (q.hasRegion) qb = qb.not("region", "is", null);
-    if (q.benefit) qb = q.benefit === "any" ? qb.not("extra->benefits", "is", null) : qb.contains("extra", { benefits: [q.benefit] });
-    if (q.isSeed != null) qb = qb.eq("is_seed", q.isSeed);
-    if (q.authorId) qb = qb.eq("author_id", q.authorId);
-    if (q.pinnedOnly) qb = qb.eq("admin_pinned", true);
-    if (q.excludeIds?.length) qb = qb.not("id", "in", `(${q.excludeIds.join(",")})`);
-    if (q.q) {
-      for (const w of q.q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6)) {
-        qb = qb.ilike("search_text", `%${escapeLike(w)}%`);
+      if (q.publicOnly) qb = qb.eq("status", "active").or(`expires_at.is.null,expires_at.gt.${now}`);
+      if (q.status) {
+        if (q.status === "expired") qb = qb.or(`status.eq.expired,and(status.eq.active,expires_at.lte.${now})`);
+        else if (q.status === "active") qb = qb.eq("status", "active").or(`expires_at.is.null,expires_at.gt.${now}`);
+        else qb = qb.eq("status", q.status);
       }
-    }
+      if (q.category === "services") {
+        qb = qb.in("category", ["services", "occupational-therapy"])
+          .or("extra->>serviceField.is.null,extra->>serviceField.not.in.(photography,psych-test,counseling),category.eq.occupational-therapy");
+      } else if (isIndependentService(q.category)) {
+        qb = qb.or(`category.eq.${q.category},and(category.eq.services,extra->>serviceField.eq.${q.category})`);
+      } else if (q.category) qb = qb.eq("category", q.category);
+      if (q.service) {
+        if (q.service === "other") qb = qb.or("and(category.eq.services,extra->>serviceField.is.null),and(category.eq.services,extra->>serviceField.eq.other)");
+        else if (q.service === "therapy") qb = qb.or("and(category.eq.services,extra->>serviceField.eq.therapy),category.eq.occupational-therapy");
+        else qb = qb.eq("extra->>serviceField", q.service);
+      }
+      if (q.priceFilter === "listed") qb = qb.not("price", "is", null);
+      else if (q.priceFilter === "unlisted") qb = qb.is("price", null);
+      else if (q.priceFilter) qb = qb.contains("extra", { servicePriceBand: q.priceFilter });
+      if (q.promotionField) qb = qb.eq("extra->>promotionField", q.promotionField);
+      if (q.saleKind) qb = qb.eq("extra->>saleKind", q.saleKind);
+      if (q.period) {
+        const today = promotionKoreaDate();
+        if (q.period === "ongoing") qb = qb.eq("extra->>promotionMode","ongoing");
+        else if (q.period === "limited") qb = qb.eq("extra->>promotionMode","limited").not("extra->>promotionEnd","is",null);
+        else if (q.period === "today") qb = qb.eq("extra->>promotionEnd",today);
+        else if (q.period === "ended") qb = qb.lt("extra->>promotionEnd",today);
+        else qb = qb.gte("extra->>promotionEnd",today).lte("extra->>promotionEnd",datePlus(today,7));
+      }
+      if (q.region) qb = qb.eq("region", q.region);
+        if (q.tag) qb = qb.contains("tags", [q.tag]);
+      if (q.play && Object.values(q.play).some(Boolean)) qb = qb.contains("extra", {play:Object.fromEntries(Object.entries(q.play).filter(([,v])=>!!v))});
+      if (q.hasRegion) qb = qb.not("region", "is", null);
+      if (q.benefit) qb = q.benefit === "any" ? qb.not("extra->benefits", "is", null) : qb.contains("extra", { benefits: [q.benefit] });
+      if (q.isSeed != null) qb = qb.eq("is_seed", q.isSeed);
+      if (q.authorId) qb = qb.eq("author_id", q.authorId);
+      if (q.pinnedOnly) qb = qb.eq("admin_pinned", true);
+      if (q.excludeIds?.length) qb = qb.not("id", "in", `(${q.excludeIds.join(",")})`);
+      if (q.q) {
+        for (const w of q.q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6)) {
+          qb = qb.ilike("search_text", `%${escapeLike(w)}%`);
+        }
+      }
+
+      return qb;
+    };
 
     if (weekly) {
       const scores = await weeklyScores();
       if (!scores.size) return { items: [], total: 0 };
-      // 기존 목록의 필터를 그대로 적용한 뒤 전체 후보를 점수순으로 정렬하고 페이지를 나눕니다.
+      // 반응이 있는 글만 조회합니다. 기존 카테고리/검색/공개 조건은 그대로 적용합니다.
       const candidates: { id: number; publishedAt: string }[] = [];
-      let lastId = 0;
-      qb = qb.order("id", { ascending: true }).limit(500);
-      for (;;) {
-        const { data, error } = await qb.gt("id", lastId);
+      const ids = [...scores.keys()].filter(id => Number.isSafeInteger(id) && id > 0 && (scores.get(id) ?? 0) > 0);
+      for (let offset = 0; offset < ids.length; offset += 200) {
+        const { data, error } = await buildQuery().in("id", ids.slice(offset, offset + 200)).limit(200);
         if (error) fail("posts.weekly", error);
-        const rows = (data ?? []) as unknown as Row[];
-        for (const row of rows) candidates.push({ id: Number(row.id), publishedAt: String(row.published_at) });
-        if (rows.length < 500) break;
-        lastId = Number(rows[rows.length - 1].id);
+        for (const row of (data ?? []) as unknown as Row[]) {
+          candidates.push({ id: Number(row.id), publishedAt: String(row.published_at) });
+        }
       }
       const ranked = rankWeeklyPosts(candidates, scores);
       const size = q.pageSize ?? 20;
@@ -253,6 +255,7 @@ export const supabaseStore: Store = {
       return { items: posts.filter((p): p is Post => !!p && (!q.publicOnly || (p.status === "active" && (!p.expiresAt || Date.parse(p.expiresAt) > Date.now())))), total: ranked.length };
     }
 
+    let qb = buildQuery();
     if (q.sort === "popular") {
       if ((q.popularMode ?? "score") === "score") {
         qb = qb.order("popularity", { ascending: false }).order("published_at", { ascending: false });
@@ -617,6 +620,10 @@ export const supabaseStore: Store = {
     if (opts?.kind) qb = qb.eq("kind", opts.kind);
     if (opts?.status) qb = qb.eq("status", opts.status);
     if (opts?.requestedBy) qb = qb.eq("requested_by", opts.requestedBy);
+    if (opts?.liveOnly) {
+      const now = new Date().toISOString();
+      qb = qb.eq("status", "active").lte("starts_at", now).gt("ends_at", now);
+    }
     const { data, error } = await qb;
     if (error) fail("ads.list", error);
     const list = (data as Row[]).map(toAd);

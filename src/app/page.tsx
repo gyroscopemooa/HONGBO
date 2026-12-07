@@ -27,7 +27,8 @@ import { SITE, SERVICE_FIELDS, GENERAL_SERVICE_FIELDS, INDEPENDENT_SERVICE_CATEG
 import { SERVICE_GUIDES } from "@/data/service-guides";
 import { listCommunity } from "@/lib/community-store";
 import { listMeetup } from "@/lib/meetup-store";
-import { getHomeData } from "@/lib/queries";
+import { getHomeData, timedPublicCache } from "@/lib/queries";
+import { isHeroLive } from "@/lib/hero-ads";
 import { listReviews } from "@/lib/review-store";
 import { siteUrl } from "@/lib/utils";
 
@@ -37,18 +38,23 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
+const homeReviews = timedPublicCache(5 * 60_000, () => listReviews({ pageSize: 5 }));
+const homeCommunity = timedPublicCache(5 * 60_000, () => listCommunity({ pageSize: 5 }));
+const homeMeetups = timedPublicCache(5 * 60_000, () => listMeetup({ pageSize: 5 }));
+const homeHeroAds = timedPublicCache(45_000, () => listHeroAds({ liveOnly: true }));
+
 export default async function HomePage() {
   const { popular, weekly, latest, published, sideBanners, stripBanners, notices, premium, adBanners, pinnedBanner, exclusive } = await getHomeData();
   // 하단 게시판 최신글: 어느 하나가 실패해도 홈 화면은 정상 표시합니다.
   const [reviewBoard, communityBoard, meetupBoard, heroAdRows] = await Promise.all([
-    listReviews({ pageSize: 5 }).catch(() => ({ items: [], total: 0 })),
-    listCommunity({ pageSize: 5 }).catch(() => ({ items: [], total: 0 })),
-    listMeetup({ pageSize: 5 }).catch(() => ({ items: [], total: 0 })),
+    homeReviews.get().catch(() => ({ items: [], total: 0 })),
+    homeCommunity.get().catch(() => ({ items: [], total: 0 })),
+    homeMeetups.get().catch(() => ({ items: [], total: 0 })),
     // 슬라이드 광고 테이블이 아직 없어도 홈은 정상 표시합니다.
-    listHeroAds({ liveOnly: true }).catch(() => []),
+    homeHeroAds.get().catch(() => []),
   ]);
   // 홈 슬라이드도 요청마다 섞어 고객 광고마다 첫 노출 기회를 동일하게 부여합니다.
-  const heroAds: HeroAdView[] = shuffle(heroAdRows).map((a) => ({
+  const heroAds: HeroAdView[] = shuffle(heroAdRows.filter(a => isHeroLive(a))).map((a) => ({
     id: a.id,
     designMode: a.designMode,
     title: a.title,
@@ -61,7 +67,7 @@ export default async function HomePage() {
   }));
 
   // 추천 영역(앞 3자리)에 나온 글은 배너에서 제외하고, 배너 자리가 남으면 최신 글로 채웁니다.
-  const premiumAds = premium;
+  const premiumAds = [...premium.filter(p => p.adPinned), ...shuffle(premium.filter(p => !p.adPinned))];
   // 최신 글로 비는 자리를 채울 때는 "다시 홍보하기(끌어올리기)"로 위로 올라온 글은 제외하고, 새로 등록한 글만 씁니다.
   const fresh = published.filter((p) => Math.abs(new Date(p.bumpedAt).getTime() - new Date(p.publishedAt).getTime()) < 60_000);
   const premiumFill = fresh.filter((p) => !premiumAds.some((a) => a.id === p.id)).slice(0, Math.max(0, PREMIUM_MIN_SHOWN - premiumAds.length));
