@@ -81,7 +81,7 @@ export interface Store {
   deletePost(id: number): Promise<void>;
   setOfficial(id: number, value: "official" | "verified" | null): Promise<void>;
   setPinned(id: number, pinned: boolean, curatedRank: number | null): Promise<void>;
-  renewPost(id: number, expiresAt: string | null): Promise<void>;
+  renewPost(id: number, userId: string, expiresAt: string | null, useTicket: boolean): Promise<string>;
   /** 시드 글 일괄 처리. 변경된 개수 반환 */
   bulkSeed(action: "hide" | "show" | "delete"): Promise<number>;
   countAuthorPostsSince(authorId: string, sinceIso: string): Promise<number>;

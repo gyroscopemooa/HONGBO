@@ -2,7 +2,12 @@ import "server-only";
 import { supabaseConfigured } from "./env";
 import { getAdminClient } from "./supabase/admin";
 
-export const DUPLICATE_TICKET_PRICE = 1900;
+export const DUPLICATE_TICKET_PRICE = 4900;
+export const RENEWAL_TICKET_PRICE = 1900;
+
+export function renewalTickets() {
+  return getAdminClient().from("post_renewal_tickets");
+}
 
 export function duplicateTickets() {
   return getAdminClient().from("duplicate_post_tickets");

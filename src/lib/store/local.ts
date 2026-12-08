@@ -340,16 +340,21 @@ export const localStore: Store = {
     save(db);
   },
 
-  async renewPost(id, expiresAt) {
+  async renewPost(id, userId, expiresAt) {
     const db = load();
-    const p = db.posts.find((x) => x.id === id);
-    if (!p) return;
+    const p: (Post & { freeRenewalsUsed?: number }) | undefined = db.posts.find((x) => x.id === id);
+    if (!p || p.authorId !== userId || (p.status !== "active" && p.status !== "expired")) return "unavailable";
+    if (p.status === "active" && Date.now() - Date.parse(p.bumpedAt) < 86_400_000) return "cooldown";
+    const used = p.freeRenewalsUsed ?? 0;
+    if (used >= 10) return "ticket_required";
     const now = new Date().toISOString();
     p.bumpedAt = now;
     p.updatedAt = now;
     p.expiresAt = expiresAt;
+    p.freeRenewalsUsed = used + 1;
     if (p.status === "expired") p.status = "active";
     save(db);
+    return String(9 - used);
   },
 
   async bulkSeed(action) {
