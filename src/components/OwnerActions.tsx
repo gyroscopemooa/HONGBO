@@ -24,6 +24,7 @@ export function OwnerActions({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [renewalPrompt, setRenewalPrompt] = useState<"buy" | "confirm" | null>(null);
   const [pending, start] = useTransition();
   const sm = size === "sm" ? "btn-sm" : "";
 
@@ -40,13 +41,14 @@ export function OwnerActions({
           aria-label="다시 홍보하기"
           onClick={() =>
             start(async () => {
-              const r = await renewPostAction(postId);
+              const r = await renewPostAction(postId, renewalPrompt === "confirm");
               setMsg(r.ok ? (r.message ?? "완료") : r.message);
+              setRenewalPrompt(!r.ok && r.code === "confirm_renewal" ? "confirm" : !r.ok && r.code === "renewal_ticket" ? "buy" : null);
               if (r.ok) router.refresh();
             })
           }
         >
-          <RefreshCw size={14} aria-hidden /> {size === "sm" ? "다시 홍보" : "다시 홍보하기"}
+          <RefreshCw size={14} aria-hidden /> {renewalPrompt === "confirm" ? "이용권 1회 사용" : size === "sm" ? "다시 홍보" : "다시 홍보하기"}
         </button>
       )}
       <button type="button" className={`btn btn-danger ${sm}`} onClick={() => setOpen(true)}>
@@ -56,6 +58,9 @@ export function OwnerActions({
         <span role="status" className="text-[13px] text-muted">
           {msg}
         </span>
+      )}
+      {renewalPrompt === "buy" && (
+        <Link href="/duplicate-tickets#renewal" className={`btn btn-outline ${sm}`}>끌올 5회권 구매</Link>
       )}
       <Modal open={open} onClose={() => setOpen(false)} title="홍보글을 삭제할까요?">
         <p className="text-[14.5px] leading-relaxed text-muted">삭제하면 목록과 검색에서 바로 사라져요. 이 작업은 되돌릴 수 없어요.</p>

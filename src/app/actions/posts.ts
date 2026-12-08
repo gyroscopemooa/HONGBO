@@ -17,7 +17,7 @@ import { supabaseConfigured } from "@/lib/env";
 
 export type ActionResult =
   | { ok: true; id?: number; message?: string }
-  | { ok: false; message: string; errors?: FieldErrors; code?: "auth" | "duplicate"; ticketId?: number | null };
+  | { ok: false; message: string; errors?: FieldErrors; code?: "auth" | "duplicate" | "renewal_ticket" | "confirm_renewal"; ticketId?: number | null };
 
 const NEED_LOGIN: ActionResult = { ok: false, message: "로그인이 필요해요.", code: "auth" };
 
@@ -126,7 +126,7 @@ export async function deletePostAction(id: number): Promise<ActionResult> {
 }
 
 /** 다시 홍보하기 — 최신글 노출 기준과 노출 기간만 갱신 (인기 순위는 올라가지 않음) */
-export async function renewPostAction(id: number): Promise<ActionResult> {
+export async function renewPostAction(id: number, useTicket = false): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!user) return NEED_LOGIN;
   const post = await store.getPost(id);
@@ -143,9 +143,18 @@ export async function renewPostAction(id: number): Promise<ActionResult> {
   if (duplicate && !(await hasDuplicateTicketPost([post.id, duplicate.id]))) {
     return { ok: false, message: "같은 홍보 대상 또는 내용의 공개 글이 있어요. 내 홍보에서 기존 글을 확인해주세요." };
   }
-  await store.renewPost(id, postExpiryFromNow());
+  const result = await store.renewPost(id, user.id, postExpiryFromNow(), useTicket === true);
+  if (result === "cooldown") return { ok: false, message: "다시 홍보하기는 하루에 한 번만 할 수 있어요." };
+  if (result === "unavailable") return { ok: false, message: "다시 홍보할 수 없는 글이에요." };
+  if (result === "ticket_required") return { ok: false, code: "renewal_ticket", message: "이 게시물의 무료 10회를 모두 사용했어요." };
+  if (result === "confirm_ticket") return { ok: false, code: "confirm_renewal", message: "무료 10회를 모두 사용했어요. 이용권 1회를 사용할까요?" };
   revalidatePath("/", "layout");
-  return { ok: true, message: "다시 홍보하기가 완료됐어요!" };
+  return {
+    ok: true,
+    message: result === "paid"
+      ? "다시 홍보했어요. 이용권 1회를 사용했어요."
+      : `다시 홍보했어요. 이 게시물의 남은 무료 횟수는 ${result}회예요.`,
+  };
 }
 
 /** 신고 — 로그인하지 않아도 가능 (익명 식별자로 남용 제한) */

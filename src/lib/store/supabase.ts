@@ -366,13 +366,12 @@ export const supabaseStore: Store = {
     if (error) fail("posts.pin", error);
   },
 
-  async renewPost(id, expiresAt) {
-    const now = new Date().toISOString();
-    const { data } = await sb().from("posts").select("status").eq("id", id).maybeSingle();
-    const patch: Row = { bumped_at: now, updated_at: now, expires_at: expiresAt };
-    if ((data as Row | null)?.status === "expired") patch.status = "active";
-    const { error } = await sb().from("posts").update(patch).eq("id", id);
+  async renewPost(id, userId, expiresAt, useTicket) {
+    const { data, error } = await sb().rpc("renew_promotion_post", {
+      p_post_id: id, p_user_id: userId, p_expires_at: expiresAt, p_use_ticket: useTicket,
+    });
     if (error) fail("posts.renew", error);
+    return data;
   },
 
   async bulkSeed(action) {
