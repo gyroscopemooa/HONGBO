@@ -8,9 +8,13 @@ import { issueTestDuplicateTicket, requestDuplicateTicket, requestRenewalTicket 
 
 export const metadata = { title: "중복 등록권", robots: { index: false, follow: false } };
 
-export default async function DuplicateTicketsPage() {
+export default async function DuplicateTicketsPage({ searchParams }: { searchParams: Promise<{ item?: string | string[] }> }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/auth?next=%2Fduplicate-tickets");
+  if (!user) {
+    const renewal = (await searchParams).item === "renewal";
+    const next = renewal ? "/duplicate-tickets?item=renewal#renewal" : "/duplicate-tickets";
+    redirect(`/auth?next=${encodeURIComponent(next)}`);
+  }
   if (!supabaseConfigured() || user.status === "blocked") {
     return <main className="wrap py-8">현재 중복 등록권을 신청할 수 없어요.</main>;
   }

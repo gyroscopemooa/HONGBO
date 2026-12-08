@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, LogIn, LogOut, PencilLine, Search, ShieldCheck, UserRound } from "lucide-react";
+import { Bell, LogIn, LogOut, PencilLine, Search, ShieldCheck, Ticket, UserRound } from "lucide-react";
 import { signOutAction } from "@/app/auth/actions";
 import { getCurrentUser } from "@/lib/auth";
 import { unreadMemberNotificationCount } from "@/lib/member-community-store";
@@ -46,6 +46,10 @@ export async function Header() {
         <nav aria-label="사용자 메뉴" className="ml-auto flex shrink-0 items-center gap-0.5 md:ml-0 md:gap-2">
           <Link href="/search" aria-label="검색" className="flex size-8 shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-soft md:hidden">
             <Search size={20} aria-hidden />
+          </Link>
+          <Link href="/paid-items" aria-label="유료 아이템" title="유료 아이템" className="flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-1.5 text-sm font-semibold text-ink-2 hover:bg-soft sm:px-2">
+            <Ticket size={18} aria-hidden />
+            <span className="hidden whitespace-nowrap sm:inline">유료 아이템</span>
           </Link>
 
           {user ? (

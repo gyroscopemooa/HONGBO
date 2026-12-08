@@ -30,6 +30,7 @@ export function Footer() {
               ["/policy", "운영정책"],
               ["/contact", "문의하기"],
               ["/advertise", "광고 상품"],
+              ["/paid-items", "유료 아이템"],
               ["/policy#ads-refund", "광고 환불 규정"],
               ["/contact#ads", "광고문의"],
             ].map(([href, label], i) => (
