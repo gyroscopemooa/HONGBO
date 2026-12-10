@@ -22,7 +22,7 @@ export async function sendSupportMail(values: {
     return { ok: false, message: "받는 주소, 제목과 본문을 확인해주세요." };
   }
 
-  const key = process.env.RESEND_API_KEY?.trim();
+  const key = process.env.SUPPORT_RESEND_API_KEY?.trim() || process.env.RESEND_API_KEY?.trim();
   if (!key) return { ok: false, message: "운영 환경에 메일 발송 키가 설정되어 있지 않습니다." };
 
   const { to, subject, text, requestId } = parsed.data;
