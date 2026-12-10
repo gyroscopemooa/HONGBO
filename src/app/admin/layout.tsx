@@ -16,6 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const pendingHero = await listHeroAds({ status: "requested" }).then((l) => l.length, () => 0);
   const links: Array<[string, string, number?]> = [
     ["/admin", "대시보드"],
+    ["/admin/mail", "지원 메일"],
     ["/admin/posts", "홍보글"],
     ["/admin/duplicate-tickets", "중복 등록권"],
     ["/admin/appeals", "이의제기"],
