@@ -18,6 +18,7 @@ import { Gallery } from "@/components/Gallery";
 import { getAppealStates } from "@/lib/post-appeals";
 import { SurveyParticipation } from "@/components/SurveyParticipation";
 import { YoutubeEmbed } from "@/components/YoutubeEmbed";
+import { parseYoutubeVideo } from "@/lib/youtube";
 import { PostAdAdmin, type PostAdRow } from "@/components/PostAdAdmin";
 import { isAdLive, isAdScheduled } from "@/lib/ads";
 import { BadgeKit } from "@/components/BadgeKit";
@@ -151,6 +152,10 @@ export default async function PostDetailPage({ params, searchParams }: Props) {
   if (post.contact) rows.push({ icon: <Phone size={15} />, k: "연락 방법", v: post.contact });
   if (author) rows.push({ icon: <UserRound size={15} />, k: "작성자", v: author.nickname });
 
+  const linkedVideo = parseYoutubeVideo(post.externalUrl);
+  const videoId = post.extra.youtubeId ?? (linkedVideo?.shorts ? linkedVideo.id : undefined);
+  const videoShorts = post.extra.youtubeShorts === true || (linkedVideo?.shorts === true && linkedVideo.id === videoId);
+
   return (
     <div className="wrap pb-28 pt-5 sm:pt-7 lg:pb-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
@@ -177,9 +182,9 @@ export default async function PostDetailPage({ params, searchParams }: Props) {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_370px] lg:gap-8">
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <Gallery images={images} title={post.title} />
-          {post.extra.youtubeId && (
+          {videoId && (
             <div className="mt-4">
-              <YoutubeEmbed id={post.extra.youtubeId} title={post.title} />
+              <YoutubeEmbed id={videoId} title={post.title} shorts={videoShorts} />
             </div>
           )}
         </div>

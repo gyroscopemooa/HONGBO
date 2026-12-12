@@ -4,10 +4,10 @@ import { Play } from "lucide-react";
 import { useState } from "react";
 
 /** 눌렀을 때만 유튜브 플레이어를 불러옵니다. (페이지 로딩을 느리게 하지 않고 개인정보 보호 도메인을 씁니다.) */
-export function YoutubeEmbed({ id, title }: { id: string; title: string }) {
+export function YoutubeEmbed({ id, title, shorts = false }: { id: string; title: string; shorts?: boolean }) {
   const [on, setOn] = useState(false);
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-line bg-black">
+    <div className={`relative w-full overflow-hidden rounded-2xl border border-line bg-black ${shorts ? "mx-auto aspect-[9/16] max-w-xs" : "aspect-video"}`}>
       {on ? (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`}

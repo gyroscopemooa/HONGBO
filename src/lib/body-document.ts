@@ -1,14 +1,14 @@
 import type { JSONContent } from "@tiptap/react";
 import type { BodyBlock } from "./types";
-import { parseYoutubeId, youtubeWatchUrl } from "./youtube";
+import { parseYoutubeVideo, youtubeWatchUrl } from "./youtube";
 
 export function bodyDocument(description: string, blocks: BodyBlock[], rich: boolean): JSONContent {
   const source: BodyBlock[] = rich ? blocks : [{ id: "intro", type: "text", value: description }, ...blocks];
   const content: JSONContent[] = source.flatMap((block): JSONContent[] => {
     if (block.type === "text") return block.value.split("\n").map(line => ({ type: "paragraph", content: line ? [{ type: "text", text: line }] : [] }));
     if (block.type === "image") return [{ type: "image", attrs: { src: block.value, alt: block.caption || "본문 사진", title: block.caption || null } }];
-    const id = parseYoutubeId(block.value);
-    return id ? [{ type: "bodyYoutube", attrs: { videoId: id, caption: block.caption || "" } }] : [];
+    const video = parseYoutubeVideo(block.value);
+    return video ? [{ type: "bodyYoutube", attrs: { videoId: video.id, shorts: video.shorts, caption: block.caption || "" } }] : [];
   });
   if (!content.length || content.at(-1)?.type !== "paragraph") content.push({ type: "paragraph" });
   return { type: "doc", content };
@@ -29,7 +29,7 @@ export function documentBody(document: JSONContent): { description: string; bloc
     }
     flush();
     if (node.type === "image") blocks.push({ id: `body-${blocks.length}`, type: "image", value: String(node.attrs?.src ?? ""), caption: String(node.attrs?.title ?? "") });
-    if (node.type === "bodyYoutube" && /^[\w-]{11}$/.test(node.attrs?.videoId ?? "")) blocks.push({ id: `body-${blocks.length}`, type: "youtube", value: youtubeWatchUrl(node.attrs!.videoId), caption: String(node.attrs?.caption ?? "") });
+    if (node.type === "bodyYoutube" && /^[\w-]{11}$/.test(node.attrs?.videoId ?? "")) blocks.push({ id: `body-${blocks.length}`, type: "youtube", value: youtubeWatchUrl(node.attrs!.videoId, node.attrs?.shorts === true), caption: String(node.attrs?.caption ?? "") });
   }
   flush();
   return { description: blocks.filter(b => b.type === "text").map(b => b.value).join("\n\n"), blocks };

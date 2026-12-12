@@ -233,7 +233,7 @@ export function postToFormState(p: Post): FormState {
     notes: p.extra.notes ?? [],
     couponCode: p.extra.couponCode ?? "",
     couponNote: p.extra.couponNote ?? "",
-    videoUrl: p.extra.youtubeId ? youtubeWatchUrl(p.extra.youtubeId) : "",
+    videoUrl: p.extra.youtubeId ? youtubeWatchUrl(p.extra.youtubeId, p.extra.youtubeShorts) : "",
     regularPrice: p.extra.regularPrice ?? "",
     price: p.price ?? "",
     deliveryMethod: p.extra.deliveryMethod ?? "",

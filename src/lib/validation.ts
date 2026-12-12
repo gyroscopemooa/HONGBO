@@ -37,7 +37,7 @@ import {
   USAGE_TYPES,
   type CategorySlug,
 } from "./constants";
-import { parseYoutubeId } from "./youtube";
+import { parseYoutubeVideo, youtubeWatchUrl } from "./youtube";
 import { findBannedKeyword, inferRegion, isRegion } from "./policy";
 import type { PostExtra, PostInput, SurveyPayout, SurveyQuestion } from "./types";
 import { isAllowedImageUrl, isMapUrl, normalizeExternalUrl } from "./url";
@@ -195,9 +195,9 @@ export function parsePostInput(raw: unknown): ParseResult {
     }
     if (block.type === "youtube") {
       bodyVideos++;
-      const videoId = parseYoutubeId(value);
-      if (!videoId) errors[key] = "올바른 유튜브 영상 주소를 입력해주세요.";
-      else { bodyBlocks.push({ ...block, value: `https://www.youtube.com/watch?v=${videoId}`, caption }); continue; }
+      const video = parseYoutubeVideo(value);
+      if (!video) errors[key] = "올바른 유튜브 영상 주소를 입력해주세요.";
+      else { bodyBlocks.push({ ...block, value: youtubeWatchUrl(video.id, video.shorts), caption }); continue; }
     }
     bodyBlocks.push({ ...block, value, caption });
   }
@@ -252,8 +252,11 @@ export function parsePostInput(raw: unknown): ParseResult {
 
   const videoInput = blankToNull(v.extra.videoUrl);
   if (videoInput) {
-    const ytId = parseYoutubeId(videoInput);
-    if (ytId) extra.youtubeId = ytId;
+    const video = parseYoutubeVideo(videoInput);
+    if (video) {
+      extra.youtubeId = video.id;
+      if (video.shorts) extra.youtubeShorts = true;
+    }
     else errors.videoUrl = "유튜브 영상 주소를 입력해주세요. (youtube.com, youtu.be)";
   }
 

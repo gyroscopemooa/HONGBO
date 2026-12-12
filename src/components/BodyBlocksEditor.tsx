@@ -8,16 +8,16 @@ import { closeHistory } from "@tiptap/pm/history";
 import { LIMITS } from "@/lib/constants";
 import { bodyDocument, documentBody } from "@/lib/body-document";
 import { processImage, uploadImage } from "@/lib/image-client";
-import { parseYoutubeId } from "@/lib/youtube";
+import { parseYoutubeVideo } from "@/lib/youtube";
 import type { BodyBlock } from "@/lib/types";
 
 const Youtube = Node.create({
   name: "bodyYoutube", group: "block", atom: true, draggable: true,
-  addAttributes: () => ({ videoId: { default: "" }, caption: { default: "" } }),
+  addAttributes: () => ({ videoId: { default: "" }, shorts: { default: false }, caption: { default: "" } }),
   renderHTML({ node }) {
     const id = /^[\w-]{11}$/.test(node.attrs.videoId) ? node.attrs.videoId : "";
     return ["div", { "data-body-youtube": id, class: "my-4 rounded-xl border border-line bg-soft p-3", contenteditable: "false" },
-      ["iframe", { src: `https://www.youtube-nocookie.com/embed/${id}`, title: node.attrs.caption || "유튜브 영상", class: "aspect-video w-full rounded-lg", loading: "lazy", allowfullscreen: "true" }],
+      ["iframe", { src: `https://www.youtube-nocookie.com/embed/${id}`, title: node.attrs.caption || "유튜브 영상", class: node.attrs.shorts ? "mx-auto block aspect-[9/16] w-full max-w-xs rounded-lg" : "aspect-video w-full rounded-lg", loading: "lazy", allowfullscreen: "true" }],
       ["p", { class: "mt-2 text-sm text-muted" }, node.attrs.caption || "유튜브 영상 · 선택 후 Delete로 삭제"]];
   },
 });
@@ -47,13 +47,13 @@ export function BodyBlocksEditor({ description, blocks, rich, onChange, onBusyCh
     return true;
   };
   const insertYoutube = (editor: Editor, text: string, range?: { from: number; to: number }) => {
-    const id = parseYoutubeId(text.trim());
-    if (!id) return false;
+    const video = parseYoutubeVideo(text);
+    if (!video) return false;
     if (!countsAllow(editor, "youtube")) return true;
     editor.view.dispatch(closeHistory(editor.state.tr));
     const chain = editor.chain().focus();
     if (range) chain.setTextSelection(range);
-    chain.insertContent([{ type: "bodyYoutube", attrs: { videoId: id } }, { type: "paragraph" }]).run();
+    chain.insertContent([{ type: "bodyYoutube", attrs: { videoId: video.id, shorts: video.shorts } }, { type: "paragraph" }]).run();
     editor.view.dispatch(closeHistory(editor.state.tr));
     setMessage("");
     return true;
