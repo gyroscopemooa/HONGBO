@@ -8,7 +8,7 @@ import type { AdCreative, Post } from "./types";
 /** 공개 인기순은 누적 유효 조회 + 외부 클릭 × 3으로 항상 정렬합니다. */
 export const getPopularMode = (): Promise<"score"> => Promise.resolve("score");
 
-/** 홈과 전체/분류 목록에서 동일한 인기순을 사용합니다. */
+/** 일반 목록 추천에 사용하는 누적 인기순. */
 export async function getPopularPosts(limit: number): Promise<Post[]> {
   const { items } = await store.listPosts({
     publicOnly: true,
@@ -106,8 +106,7 @@ export async function getHomeData() {
 }
 
 async function loadHomeCore() {
-  const [popular, latest, published, side, strip, notices, exclusive, weekly] = await Promise.all([
-    getPopularPosts(22),
+  const [latest, published, side, strip, notices, exclusive, weekly] = await Promise.all([
     store.listPosts({ publicOnly: true, sort: "latest", pageSize: 20, includeTotal: false }),
     store.listPosts({ publicOnly: true, sort: "published", pageSize: 20, includeTotal: false }),
     store.listBanners({ activeOnly: true, placement: "side" }),
@@ -116,7 +115,7 @@ async function loadHomeCore() {
     store.listPosts({ publicOnly: true, benefit: "exclusive", sort: "latest", page: 1, pageSize: 10 }),
     store.listPosts({ publicOnly: true, sort: "weekly", pageSize: 22 }).catch(() => null),
   ]);
-  return { popular, weekly: weekly?.items ?? null, latest: latest.items, published: published.items, sideBanners: side, stripBanners: strip, notices, exclusive };
+  return { weekly: weekly?.items ?? null, latest: latest.items, published: published.items, sideBanners: side, stripBanners: strip, notices, exclusive };
 }
 
 async function loadHomeAds() {

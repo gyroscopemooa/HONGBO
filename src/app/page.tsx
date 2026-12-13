@@ -60,7 +60,7 @@ const homeMeetups = timedPublicCache(5 * 60_000, loadHomeMeetups);
 const homeHeroAds = timedPublicCache(45_000, () => listHeroAds({ liveOnly: true }));
 
 export default async function HomePage() {
-  const { popular, weekly, latest, published, sideBanners, stripBanners, notices, premium, adBanners, pinnedBanner, exclusive } = await getHomeData();
+  const { weekly, latest, published, sideBanners, stripBanners, notices, premium, adBanners, pinnedBanner, exclusive } = await getHomeData();
   // 하단 게시판 최신글: 어느 하나가 실패해도 홈 화면은 정상 표시합니다.
   const [reviewBoard, communityBoard, meetupBoard, heroAdRows] = await Promise.all([
     edgePublicCache("home-reviews-preview-v1", 300, loadHomeReviews, homeReviews.get).catch(() => []),
@@ -193,13 +193,15 @@ export default async function HomePage() {
         </Link>
       </div>
 
-      <Carousel title="누적 인기 홍보" icon={<Flame className="text-brand" size={22} fill="currentColor" aria-hidden />} moreHref="/posts?sort=popular">
-        {popular.slice(0, 12).map((p, i) => (
-          <li key={p.id}>
-            <PostCard post={p} eager={i < 6} rank={i + 1} />
-          </li>
-        ))}
-      </Carousel>
+      {weekly && weekly.length > 0 && (
+        <Carousel title="최근 7일 인기 홍보" icon={<Flame className="text-brand" size={22} fill="currentColor" aria-hidden />} moreHref="/posts?sort=weekly">
+          {weekly.slice(0, 12).map((p, i) => (
+            <li key={p.id}>
+              <PostCard post={p} eager={i < 6} rank={i + 1} />
+            </li>
+          ))}
+        </Carousel>
+      )}
 
       {stripBanners.length > 0 && (
         <section aria-label="추천 배너" className="wrap pb-2 pt-2">
