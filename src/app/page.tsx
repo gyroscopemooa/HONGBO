@@ -60,9 +60,9 @@ const homeMeetups = timedPublicCache(5 * 60_000, loadHomeMeetups);
 const homeHeroAds = timedPublicCache(45_000, () => listHeroAds({ liveOnly: true }));
 
 export default async function HomePage() {
-  const { popular, weekly, latest, published, sideBanners, stripBanners, notices, premium, adBanners, pinnedBanner, exclusive } = await getHomeData();
-  // 하단 게시판 최신글: 어느 하나가 실패해도 홈 화면은 정상 표시합니다.
-  const [reviewBoard, communityBoard, meetupBoard, heroAdRows] = await Promise.all([
+  // 홈 핵심 데이터와 하단 게시판을 동시에 불러옵니다.
+  const [{ popular, weekly, latest, published, sideBanners, stripBanners, notices, premium, adBanners, pinnedBanner, exclusive }, reviewBoard, communityBoard, meetupBoard, heroAdRows] = await Promise.all([
+    getHomeData(),
     edgePublicCache("home-reviews-preview-v1", 300, loadHomeReviews, homeReviews.get).catch(() => []),
     edgePublicCache("home-community-preview-v1", 300, loadHomeCommunity, homeCommunity.get).catch(() => []),
     edgePublicCache("home-meetups-preview-v1", 300, loadHomeMeetups, homeMeetups.get).catch(() => []),

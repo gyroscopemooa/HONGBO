@@ -8,10 +8,10 @@ import { parseNoticeTitle } from "./notice";
 export async function getCommunityOverview() {
   const results = await Promise.allSettled([
     listMemberPosts().then(r => r.items.slice(0, 5).map(p => ({ title: p.title, href: `/talk/${p.id}` }))),
-    listCommunity({ pageSize: 5 }).then(r => r.items.map(p => ({ title: p.title, href: `/community/${p.id}` }))),
+    listCommunity({ pageSize: 5, includeTotal: false }).then(r => r.items.map(p => ({ title: p.title, href: `/community/${p.id}` }))),
     store.listNotices(1).then(rows => rows.map(p => ({ title: parseNoticeTitle(p.title).title, href: `/notices#n-${p.id}` }))),
-    listMeetup({ pageSize: 5 }).then(r => r.items.map(p => ({ title: p.title, href: `/meetup/${p.id}` }))),
-    listReviews({ pageSize: 5 }).then(r => r.items.map(p => ({ title: p.title, href: `/reviews/${p.id}` }))),
+    listMeetup({ pageSize: 5, includeTotal: false }).then(r => r.items.map(p => ({ title: p.title, href: `/meetup/${p.id}` }))),
+    listReviews({ pageSize: 5, includeTotal: false }).then(r => r.items.map(p => ({ title: p.title, href: `/reviews/${p.id}` }))),
   ]);
   const sections = [
     { title: "회원 커뮤니티", href: "/talk", tint: "#f4f3ff", color: "#6254b5" },

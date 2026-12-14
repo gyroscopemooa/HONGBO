@@ -41,7 +41,7 @@ function GroupMenu({ label, pathname, items, linkCls }: { label: string; pathnam
       {open && (
         <div role="menu" className="absolute left-0 top-full z-50 min-w-[150px] rounded-xl border border-line bg-white p-1.5 shadow-pop">
           {items.map(([href, label]) => (
-            <Link
+            <Link prefetch={false}
               key={href}
               href={href}
               role="menuitem"
@@ -102,17 +102,17 @@ function NavInner() {
   return (
     <nav aria-label="카테고리" className="wrap flex items-center">
       <div className="no-scrollbar -mx-1 flex min-w-0 flex-1 items-center overflow-x-auto overscroll-x-contain whitespace-nowrap 2xl:overflow-visible">
-        <Link href="/posts" className={linkCls(activeCat === "all")} aria-current={activeCat === "all" ? "page" : undefined}>
+        <Link prefetch={false} href="/posts" className={linkCls(activeCat === "all")} aria-current={activeCat === "all" ? "page" : undefined}>
           <CategoryIcon slug="all" size={17} />
           전체보기
           {underline(activeCat === "all")}
         </Link>
         {/* 모바일: 가로 스크롤 전체 목록 */}
-        <Link href="/talk" className={linkCls(pathname.startsWith("/talk"))} style={{ color: "#4f46e5", fontWeight: 700 }}>
+        <Link prefetch={false} href="/talk" className={linkCls(pathname.startsWith("/talk"))} style={{ color: "#4f46e5", fontWeight: 700 }}>
           새 이야기
           {underline(pathname.startsWith("/talk"))}
         </Link>
-        <Link href="/play" className={linkCls(pathname.startsWith("/play"))} aria-current={pathname.startsWith("/play") ? "page" : undefined}>
+        <Link prefetch={false} href="/play" className={linkCls(pathname.startsWith("/play"))} aria-current={pathname.startsWith("/play") ? "page" : undefined}>
           <span className="font-extrabold text-[#1762e8]">놀러가자</span>
           {underline(pathname.startsWith("/play"))}
         </Link>
@@ -120,21 +120,21 @@ function NavInner() {
           {[...["photography", "counseling", "psych-test", "services"].flatMap(slug => CATEGORIES.filter(c => c.slug === slug)), ...CATEGORIES.filter(c => !["photography", "counseling", "psych-test", "services"].includes(c.slug))].map((c) => {
             const active = activeCat === c.slug;
             return (
-              <Link key={c.slug} href={categoryHref(c.slug)} className={linkCls(active)} aria-current={active ? "page" : undefined}>
+              <Link prefetch={false} key={c.slug} href={categoryHref(c.slug)} className={linkCls(active)} aria-current={active ? "page" : undefined}>
                 {c.name}
                 {underline(active)}
               </Link>
             );
           })}
           <span className="mx-1 h-4 w-px shrink-0 bg-line" aria-hidden />
-          <Link href="/benefit/exclusive" className={linkCls(pathname === "/benefit/exclusive")}>
+          <Link prefetch={false} href="/benefit/exclusive" className={linkCls(pathname === "/benefit/exclusive")}>
             <span className="font-extrabold text-[#b7791f]">★ 더홍보 전용</span>
             {underline(pathname === "/benefit/exclusive")}
           </Link>
           {BENEFITS.map((b) => {
             const active = pathname === `/benefit/${b.value}`;
             return (
-              <Link key={b.value} href={`/benefit/${b.value}`} className={linkCls(active)} aria-current={active ? "page" : undefined}>
+              <Link prefetch={false} key={b.value} href={`/benefit/${b.value}`} className={linkCls(active)} aria-current={active ? "page" : undefined}>
                 {b.label}
                 {underline(active)}
               </Link>
@@ -144,10 +144,10 @@ function NavInner() {
         {/* 데스크톱: 비슷한 카테고리끼리 묶은 드롭다운 */}
         <div className="hidden w-max shrink-0 items-center 2xl:flex">
           {CATEGORY_GROUPS.map((g) => (
-            g.slugs.length === 1 ? <Link key={g.label} href={categoryHref(g.slugs[0])} className={linkCls(activeCat === g.slugs[0])} aria-current={activeCat === g.slugs[0] ? "page" : undefined}>{g.label}{underline(activeCat === g.slugs[0])}</Link> : <GroupMenu key={g.label} label={g.label} pathname={pathname} items={g.slugs.map((slug) => [categoryHref(slug), CATEGORY_NAME[slug]] as [string, string])} linkCls={linkCls} />
+            g.slugs.length === 1 ? <Link prefetch={false} key={g.label} href={categoryHref(g.slugs[0])} className={linkCls(activeCat === g.slugs[0])} aria-current={activeCat === g.slugs[0] ? "page" : undefined}>{g.label}{underline(activeCat === g.slugs[0])}</Link> : <GroupMenu key={g.label} label={g.label} pathname={pathname} items={g.slugs.map((slug) => [categoryHref(slug), CATEGORY_NAME[slug]] as [string, string])} linkCls={linkCls} />
           ))}
           <span className="mx-1 h-4 w-px shrink-0 bg-line" aria-hidden />
-          <Link href="/benefit/exclusive" className={linkCls(pathname === "/benefit/exclusive")}>
+          <Link prefetch={false} href="/benefit/exclusive" className={linkCls(pathname === "/benefit/exclusive")}>
             <span className="font-extrabold text-[#b7791f]">★ 더홍보 전용</span>
             {underline(pathname === "/benefit/exclusive")}
           </Link>
@@ -156,15 +156,15 @@ function NavInner() {
         </div>
         <div className="flex w-max shrink-0 items-center 2xl:hidden">
           {extra.map(([href, label]) => (
-            <Link key={href} href={href} className={linkCls(pathname === href.split("?")[0])} aria-current={pathname === href.split("?")[0] ? "page" : undefined}>
+            <Link prefetch={false} key={href} href={href} className={linkCls(pathname === href.split("?")[0])} aria-current={pathname === href.split("?")[0] ? "page" : undefined}>
               {label}
               {underline(pathname === href.split("?")[0])}
             </Link>
           ))}
           <span className="mx-1 h-4 w-px shrink-0 bg-line" aria-hidden />
-          <Link href="/posts?sort=popular" className={linkCls(sort === "popular")}>인기글</Link>
-          <Link href="/posts?sort=published" className={linkCls(sort === "published")}>최신글</Link>
-          <Link href="/region" className={linkCls(pathname === "/region")}>지역별</Link>
+          <Link prefetch={false} href="/posts?sort=popular" className={linkCls(sort === "popular")}>인기글</Link>
+          <Link prefetch={false} href="/posts?sort=published" className={linkCls(sort === "published")}>최신글</Link>
+          <Link prefetch={false} href="/region" className={linkCls(pathname === "/region")}>지역별</Link>
         </div>
       </div>
     </nav>

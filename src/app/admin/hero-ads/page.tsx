@@ -13,9 +13,9 @@ const DESIGN_LABEL = { template: "템플릿", image: "직접 만든 이미지", 
 
 function Row({ ad, children }: { ad: HeroAd; children: React.ReactNode }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-white p-3.5">
-      <div className="min-w-0 flex-1">
-        <p className="line-clamp-1 font-bold">#{ad.id} {ad.title || ad.advertiser || "(제목 없음)"}</p>
+    <li className="grid min-w-0 grid-cols-1 items-start gap-3 rounded-xl border border-line bg-white p-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,auto)]">
+      <div className="min-w-0 [overflow-wrap:anywhere]">
+        <p className="font-bold">#{ad.id} {ad.title || ad.advertiser || "(제목 없음)"}</p>
         <p className="mt-0.5 text-[13px] text-muted">
           {HERO_PLANS[ad.plan].label} ({ad.freeTrial ? "무료 체험 7일" : won(heroPrice(ad.plan))}) · {DESIGN_LABEL[ad.designMode]} · 링크 {ad.linkMode === "url" ? ad.linkUrl : "협의 후 결정"}
           {ad.status === "requested" && <> · {ad.freeTrial ? "입금 불필요 · 연장 불가" : "입금 확인 필요"}</>}
@@ -24,9 +24,9 @@ function Row({ ad, children }: { ad: HeroAd; children: React.ReactNode }) {
         </p>
         {ad.memo && <p className="mt-1 whitespace-pre-line text-[13px] text-ink-2">메모: {ad.memo}</p>}
       </div>
-      <div className="flex flex-wrap items-center gap-2">{children}</div>
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-2 lg:w-auto lg:justify-end">{children}</div>
       {ad.designMode !== "discuss" && (
-        <div className="max-w-[720px] basis-full">
+        <div className="w-full min-w-0 max-w-[720px] lg:col-span-2">
           <HeroAdPreview ad={ad} />
         </div>
       )}
@@ -58,9 +58,9 @@ export default async function AdminHeroAds({ searchParams }: { searchParams: Pro
           <ul className="space-y-2">
             {requested.map((ad) => (
               <Row key={ad.id} ad={ad}>
-                <form action={adminApproveHeroAd} className="flex flex-wrap items-center gap-2">
+                <form action={adminApproveHeroAd} className="flex min-w-0 flex-1 flex-wrap items-center gap-2 lg:flex-none">
                   <input type="hidden" name="id" value={ad.id} />
-                  {ad.linkMode === "discuss" && <input name="linkUrl" placeholder="협의한 링크(선택)" aria-label="협의한 링크" className="field !w-48 !py-1.5 text-[13px]" />}
+                  {ad.linkMode === "discuss" && <input name="linkUrl" placeholder="협의한 링크(선택)" aria-label="협의한 링크" className="field min-w-0 !w-full !py-1.5 text-[13px] sm:!w-48" />}
                   <button className="btn btn-primary btn-sm">승인</button>
                 </form>
                 <form action={adminDeleteHeroAd}>
@@ -81,9 +81,9 @@ export default async function AdminHeroAds({ searchParams }: { searchParams: Pro
           <ul className="space-y-2">
             {live.map((ad) => (
               <Row key={ad.id} ad={ad}>
-                <form action={adminSetHeroAdLink} className="flex items-center gap-2">
+                <form action={adminSetHeroAdLink} className="flex w-full min-w-0 items-center gap-2 sm:flex-1 lg:w-auto lg:flex-none">
                   <input type="hidden" name="id" value={ad.id} />
-                  <input name="linkUrl" placeholder="링크 넣기·바꾸기" aria-label="링크" className="field !w-44 !py-1.5 text-[13px]" />
+                  <input name="linkUrl" placeholder="링크 넣기·바꾸기" aria-label="링크" className="field min-w-0 flex-1 !w-0 !py-1.5 text-[13px] lg:!w-44 lg:flex-none" />
                   <button className="btn btn-outline btn-sm">저장</button>
                 </form>
                 <form action={adminDeleteHeroAd}>

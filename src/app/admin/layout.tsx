@@ -11,9 +11,11 @@ export const metadata: Metadata = {
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
-  const stats = await store.stats();
-  const pendingAds = await store.listAds({ status: "requested" }).then((l) => l.length, () => 0);
-  const pendingHero = await listHeroAds({ status: "requested" }).then((l) => l.length, () => 0);
+  const [stats, pendingAds, pendingHero] = await Promise.all([
+    store.stats(),
+    store.listAds({ status: "requested" }).then((l) => l.length, () => 0),
+    listHeroAds({ status: "requested" }).then((l) => l.length, () => 0),
+  ]);
   const links: Array<[string, string, number?]> = [
     ["/admin", "대시보드"],
     ["/admin/posts", "홍보글"],
@@ -36,7 +38,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <h1 className="mr-2 text-[24px] font-black tracking-[-0.04em]">관리자</h1>
         <nav aria-label="관리자 메뉴" className="flex w-full min-w-0 flex-wrap gap-1.5">
           {links.map(([href, label, n]) => (
-            <Link key={href} href={href} className="btn btn-outline btn-sm shrink-0">
+            <Link key={href} href={href} prefetch={false} className="btn btn-outline btn-sm shrink-0">
               {label}
               {n ? <span className="ml-0.5 rounded-full bg-brand px-1.5 text-[11px] font-bold leading-[18px] text-white">{n}</span> : null}
             </Link>
