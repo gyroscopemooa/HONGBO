@@ -1,3 +1,4 @@
+import { CsaiWidget } from "@/components/CsaiWidget";
 import { CommunityDock } from "@/components/CommunityDock";
 import { LandingBeacon } from "@/components/LandingBeacon";
 import type { Metadata, Viewport } from "next";
@@ -80,6 +81,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="main">{children}</main>
         <CommunityDock />
         <LandingBeacon />
+        <CsaiWidget />
         <Footer />
       </body>
       <GoogleAnalytics gaId="G-GL2TZEQ2VH" />
