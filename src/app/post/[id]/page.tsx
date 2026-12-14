@@ -172,7 +172,7 @@ export default async function PostDetailPage({ params, searchParams }: Props) {
           <TriangleAlert size={18} className="mt-0.5 shrink-0" aria-hidden />
           <p>
             {status === "expired"
-              ? "노출 기간이 지나 목록에서 내려간 글이에요. '내 홍보'에서 다시 홍보하기를 누르면 다시 노출돼요."
+              ? "공개 기간이 끝난 글이에요."
               : "현재 숨김 처리된 글이에요. 작성자와 관리자에게만 보입니다."}
             {isOwner && (post.status === "hidden" || post.status === "blocked") && <Link href={secondStage ? `/restoration?post=${post.id}` : `/appeals/${post.id}`} className="btn btn-outline ml-3">{secondStage ? "복원 신청하기" : "이의제기 · 처리 상태"}</Link>}
           </p>
@@ -296,7 +296,7 @@ export default async function PostDetailPage({ params, searchParams }: Props) {
             {canManage && (
               <div className="mt-4 rounded-xl bg-soft p-3">
                 <p className="mb-2 text-xs font-semibold text-muted">{isOwner ? "내가 쓴 글" : "관리자 메뉴"}</p>
-                <OwnerActions postId={post.id} canRenew={isOwner} size="sm" redirectTo={isOwner ? "/mypage" : "/admin/posts"} />
+                <OwnerActions postId={post.id} canRenew={isOwner && publicNow} size="sm" redirectTo={isOwner ? "/mypage" : "/admin/posts"} />
                 {user?.isAdmin && <PostAdAdmin postId={post.id} ads={adRows} error={adError} />}
                 {isOwner && publicNow && <BadgeKit postId={post.id} origin={siteUrl()} />}
                 {post.extra.exclusive?.method === "survey" && (

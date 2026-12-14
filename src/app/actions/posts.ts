@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { ensureAnonId } from "@/lib/anon";
 import { getCurrentUser } from "@/lib/auth";
 import { REPORT_REASON_LABELS, LIMITS } from "@/lib/constants";
-import { postExpiryFromNow } from "@/lib/queries";
+import { effectiveStatus, postExpiryFromNow } from "@/lib/queries";
 import { rateLimit } from "@/lib/ratelimit";
 import { store } from "@/lib/store";
 import { hasSurveyResponses, surveyStorageReady } from "@/lib/survey-store";
@@ -125,7 +125,7 @@ export async function deletePostAction(id: number): Promise<ActionResult> {
   return { ok: true };
 }
 
-/** 다시 홍보하기 — 최신글 노출 기준과 노출 기간만 갱신 (인기 순위는 올라가지 않음) */
+/** 다시 홍보하기 — 최신글 정렬 기준을 갱신 */
 export async function renewPostAction(id: number, useTicket = false): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!user) return NEED_LOGIN;
@@ -135,7 +135,10 @@ export async function renewPostAction(id: number, useTicket = false): Promise<Ac
   if (post.status === "hidden" || post.status === "blocked") {
     return { ok: false, message: "숨김 처리된 글은 다시 홍보할 수 없어요." };
   }
-  if (Date.now() - new Date(post.bumpedAt).getTime() < 24 * 3_600_000 && post.status === "active") {
+  if (effectiveStatus(post) === "expired") {
+    return { ok: false, message: "공개 기간이 끝난 글은 다시 홍보할 수 없어요." };
+  }
+  if (Date.now() - new Date(post.bumpedAt).getTime() < 24 * 3_600_000) {
     return { ok: false, message: "다시 홍보하기는 하루에 한 번만 할 수 있어요." };
   }
   if (user.status === "blocked") return { ok: false, message: "이용이 제한된 계정은 다시 홍보할 수 없어요." };
@@ -143,7 +146,8 @@ export async function renewPostAction(id: number, useTicket = false): Promise<Ac
   if (duplicate && !(await hasDuplicateTicketPost([post.id, duplicate.id]))) {
     return { ok: false, message: "같은 홍보 대상 또는 내용의 공개 글이 있어요. 내 홍보에서 기존 글을 확인해주세요." };
   }
-  const result = await store.renewPost(id, user.id, postExpiryFromNow(), useTicket === true);
+  const result = await store.renewPost(id, user.id, post.expiresAt, useTicket === true);
+  if (result === "expired") return { ok: false, message: "공개 기간이 끝난 글은 다시 홍보할 수 없어요." };
   if (result === "cooldown") return { ok: false, message: "다시 홍보하기는 하루에 한 번만 할 수 있어요." };
   if (result === "unavailable") return { ok: false, message: "다시 홍보할 수 없는 글이에요." };
   if (result === "ticket_required") return { ok: false, code: "renewal_ticket", message: "이 게시물의 무료 10회를 모두 사용했어요." };

@@ -85,7 +85,7 @@ export default async function MyPage() {
                   <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-faint">
                     <span>등록 {formatDate(p.publishedAt)} ({relativeTime(p.publishedAt)})</span>
                     {daysLeft !== null && status === "active" && <span>노출 {daysLeft}일 남음</span>}
-                    {status === "expired" && <span className="font-semibold text-[#a56200]">노출 기간이 끝났어요 — 다시 홍보하기를 눌러주세요</span>}
+                    {status === "expired" && <span className="font-semibold text-[#a56200]">공개 기간이 끝난 글이에요.</span>}
                     {p.viewCount >= LIMITS.showViewsFrom && <span className="inline-flex items-center gap-1"><Eye size={13} aria-hidden /> 조회 {formatCount(p.viewCount)}</span>}
                     {p.clickCount >= LIMITS.showClicksFrom && <span className="inline-flex items-center gap-1"><MousePointerClick size={13} aria-hidden /> 링크 클릭 {formatCount(p.clickCount)}</span>}
                   </p>
@@ -96,7 +96,7 @@ export default async function MyPage() {
                     {p.extra.exclusive?.method === "survey" && (
                       <Link href={`/post/${p.id}/survey-results`} className="btn btn-outline text-[13px]">설문 결과</Link>
                     )}
-                    <OwnerActions postId={p.id} canRenew={p.status === "active" || p.status === "expired"} size="sm" redirectTo="/mypage" inline />
+                    <OwnerActions postId={p.id} canRenew={status === "active"} size="sm" redirectTo="/mypage" inline />
                   </div>
                 </div>
               </li>

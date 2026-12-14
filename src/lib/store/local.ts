@@ -4,7 +4,7 @@ import { matchesPlayConditions } from "../play-conditions";
 import { isDuplicatePost } from "../post-duplicates";
 import fs from "node:fs";
 import path from "node:path";
-import { legacyServiceField, resolveServiceCategory, resolveServiceField, type CategorySlug } from "../constants";
+import { LIMITS, legacyServiceField, resolveServiceCategory, resolveServiceField, type CategorySlug } from "../constants";
 import { SEED_BANNERS, SEED_NOTICES, SEED_ORDER, SEED_POSTS, seedExternalUrl, seedImageUrl } from "@/data/seed";
 import { AD_PREMIUM_SLOTS, adEndsAt, bannerAvailability, isAdLive, nextFreeSlot, premiumCapacityError } from "../ads";
 import type { Ad, Banner, EventType, Notice, Post, Profile, Report } from "../types";
@@ -130,6 +130,10 @@ function buildSeed(): DB {
   };
 }
 
+function postExpiryFromPublication(publishedAt: string): string {
+  return new Date(Date.parse(publishedAt) + LIMITS.postLifetimeDays * 86_400_000).toISOString();
+}
+
 function load(): DB {
   let mtime = 0;
   try {
@@ -150,6 +154,9 @@ function load(): DB {
     }
   } else {
     db = buildSeed();
+  }
+  for (const post of db.posts) {
+    if (!post.isSeed) post.expiresAt = postExpiryFromPublication(post.publishedAt);
   }
   if (!db.ads) {
     // 광고 기능 도입 전에 만들어진 db.json — 빈 광고 목록 + 미리보기용 샘플을 채웁니다.
@@ -271,7 +278,7 @@ export const localStore: Store = {
     return p ? clone(normalizeLegacyPost(p)) : null;
   },
 
-  async createPost(authorId, input, expiresAt) {
+  async createPost(authorId, input) {
     const db = load();
     const now = new Date().toISOString();
     const post: Post = {
@@ -287,7 +294,7 @@ export const localStore: Store = {
       publishedAt: now,
       bumpedAt: now,
       updatedAt: now,
-      expiresAt,
+      expiresAt: postExpiryFromPublication(now),
     };
     db.posts.push(post);
     save(db);
@@ -340,19 +347,17 @@ export const localStore: Store = {
     save(db);
   },
 
-  async renewPost(id, userId, expiresAt) {
+  async renewPost(id, userId) {
     const db = load();
     const p: (Post & { freeRenewalsUsed?: number }) | undefined = db.posts.find((x) => x.id === id);
     if (!p || p.authorId !== userId || (p.status !== "active" && p.status !== "expired")) return "unavailable";
-    if (p.status === "active" && Date.now() - Date.parse(p.bumpedAt) < 86_400_000) return "cooldown";
+    const now = Date.now();
+    if (!isPublic(p, now)) return "expired";
+    if (now - Date.parse(p.bumpedAt) < 86_400_000) return "cooldown";
     const used = p.freeRenewalsUsed ?? 0;
     if (used >= 10) return "ticket_required";
-    const now = new Date().toISOString();
-    p.bumpedAt = now;
-    p.updatedAt = now;
-    p.expiresAt = expiresAt;
+    p.bumpedAt = new Date(now).toISOString();
     p.freeRenewalsUsed = used + 1;
-    if (p.status === "expired") p.status = "active";
     save(db);
     return String(9 - used);
   },
