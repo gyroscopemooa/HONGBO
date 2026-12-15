@@ -1,8 +1,8 @@
-import { CsaiWidget } from "@/components/CsaiWidget";
 import { CommunityDock } from "@/components/CommunityDock";
 import { LandingBeacon } from "@/components/LandingBeacon";
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import Script from "next/script";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
@@ -81,7 +81,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="main">{children}</main>
         <CommunityDock />
         <LandingBeacon />
-        <CsaiWidget />
+        <Script src="https://cslikeme.com/widget-loader/crsFngVpCg" strategy="afterInteractive" />
         <Footer />
       </body>
       <GoogleAnalytics gaId="G-GL2TZEQ2VH" />
