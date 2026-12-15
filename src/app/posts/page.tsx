@@ -26,6 +26,7 @@ export default async function PostsPage({ searchParams }: Props) {
       basePath="/posts"
       params={params}
       heading={heading}
+      showWritingGuide={params.sort === "latest" && !params.region && !params.period && !params.q}
       description="앱·사이트·가게·상품·서비스… 모든 홍보를 한곳에서 둘러보세요."
       top={
         params.page === 1 && params.sort === "latest" ? (

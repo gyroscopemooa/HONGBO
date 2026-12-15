@@ -3,6 +3,8 @@ import { PostComments } from "@/components/PostComments";
 import { PlayVisitGuide } from "@/components/PlayVisitGuide";
 import { PostLocationMap } from "@/components/PostLocationMap";
 import { BodyBlocks } from "@/components/BodyBlocks";
+import { PromotionWritingGuideBody } from "@/components/PromotionWritingGuideBody";
+import { PROMOTION_WRITING_GUIDE_ID } from "@/lib/promotion-writing-guide";
 import { LinkedText } from "@/components/LinkedText";
 
 import { PlayConditionsSummary } from "@/components/PlayConditionsSummary";
@@ -315,7 +317,9 @@ export default async function PostDetailPage({ params, searchParams }: Props) {
             <h2 id="desc-title" className="mb-4 text-lg font-extrabold tracking-[-0.03em]">
               상세 설명
             </h2>
-            {post.extra.bodyFormat !== "rich" && <div className="prose-body"><LinkedText text={post.description} /></div>}
+            {post.extra.bodyFormat !== "rich" && (post.id === PROMOTION_WRITING_GUIDE_ID
+              ? <PromotionWritingGuideBody text={post.description} />
+              : <div className="prose-body"><LinkedText text={post.description} /></div>)}
             <BodyBlocks blocks={post.extra.bodyBlocks} />
             {!!post.extra.notes?.length && <section aria-label="추가 안내" className="mt-6 space-y-3">
               {post.extra.notes.map((note, i) => <section key={i} className="min-w-0 rounded-xl border border-line bg-soft/50 p-4 sm:p-5">

@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { Flame, Clock, FilePlus, ChevronDown, TrendingUp } from "lucide-react";
 import { PAGE_SIZE, SERVICE_FIELDS, SERVICE_PRICE_FILTERS, GENERAL_SERVICE_FIELDS, isGeneralServiceField, isIndependentService, isServiceCategory, type CategorySlug } from "@/lib/constants";
 import { buildHref, type ListParams } from "@/lib/listing";
-import { getPopularPosts } from "@/lib/queries";
+import { getPopularPosts, isPostPublic } from "@/lib/queries";
+import { PROMOTION_WRITING_GUIDE_ID } from "@/lib/promotion-writing-guide";
 import { store } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "./EmptyState";
@@ -33,6 +34,7 @@ interface Props {
   keepParams?: Record<string, string | undefined>;
   showRegionFilter?: boolean;
   emptyTitle?: string;
+  showWritingGuide?: boolean;
 }
 
 export async function ListView({
@@ -49,28 +51,37 @@ export async function ListView({
   keepParams = {},
   showRegionFilter = true,
   emptyTitle,
+  showWritingGuide = false,
 }: Props) {
   const isService = category === "services";
   const fields = promotionFields(category);
   const field = own(fields,params.field) ? params.field : undefined;
   const sale = category === "products" ? params.sale : undefined;
   const hasPriceFilter = isServiceCategory(category);
-  const { items, total } = await store.listPosts({
-    publicOnly: true,
-    category,
-    service: isService ? params.service : undefined,
-    priceFilter: hasPriceFilter ? params.price : undefined,
-    promotionField: field, saleKind: sale, period: params.period,
-    benefit,
-    q: query,
-    region: params.region,
-    hasRegion: onlyWithRegion,
-    sort: params.sort,
-    popularMode: params.sort === "popular" ? "score" : undefined,
-    page: params.page,
-    pageSize: PAGE_SIZE,
-  });
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const [result, guide] = await Promise.all([
+    store.listPosts({
+      publicOnly: true,
+      excludeIds: showWritingGuide ? [PROMOTION_WRITING_GUIDE_ID] : undefined,
+      category,
+      service: isService ? params.service : undefined,
+      priceFilter: hasPriceFilter ? params.price : undefined,
+      promotionField: field, saleKind: sale, period: params.period,
+      benefit,
+      q: query,
+      region: params.region,
+      hasRegion: onlyWithRegion,
+      sort: params.sort,
+      popularMode: params.sort === "popular" ? "score" : undefined,
+      page: params.page,
+      pageSize: PAGE_SIZE,
+    }),
+    showWritingGuide ? store.getPost(PROMOTION_WRITING_GUIDE_ID) : null,
+  ]);
+  const publicGuide = guide && isPostPublic(guide) ? guide : null;
+  // 기존 홍보글의 순서와 페이지별 노출 수를 보존합니다.
+  const items = publicGuide && params.page === 1 ? [publicGuide, ...result.items] : result.items;
+  const total = result.total + Number(Boolean(publicGuide));
+  const totalPages = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
 
   const href = (patch: Record<string, string | number | undefined>) =>
     buildHref(basePath, {
