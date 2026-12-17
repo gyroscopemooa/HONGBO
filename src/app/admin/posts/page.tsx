@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { isDevUserId, requireAdmin } from "@/lib/auth";
+import { devLoginEnabled } from "@/lib/env";
 import { Eye, EyeOff, Pencil, Pin, ShieldBan } from "lucide-react";
 import { adminDeletePost, adminPinPost, adminSetOfficial, adminSetPostStatus } from "../actions";
 import { CategoryBadge } from "@/components/CategoryBadge";
@@ -24,7 +27,12 @@ const STATUSES = [
 ] as const;
 
 export default async function AdminPosts({ searchParams }: Props) {
+  await requireAdmin();
   const sp = await searchParams;
+  const authorId = pickFirst(sp.author);
+  if (authorId !== undefined && !(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(authorId) || (devLoginEnabled() && isDevUserId(authorId)))) notFound();
+  const author = authorId === undefined ? null : await store.getProfile(authorId);
+  if (authorId !== undefined && !author) notFound();
   const q = cleanQuery(sp.q);
   const catRaw = pickFirst(sp.category);
   const category = isCategorySlug(catRaw) ? catRaw : undefined;
@@ -36,13 +44,26 @@ export default async function AdminPosts({ searchParams }: Props) {
   const page = parsePositiveInt(sp.page, 1);
   const pageSize = 30;
 
-  const { items, total } = await store.listPosts({ q, category, status, isSeed, pinnedOnly, page, pageSize, sort: "latest" });
+  const { items, total } = await store.listPosts({ q, category, status, isSeed, authorId, pinnedOnly, page, pageSize, sort: "latest" });
   const href = (p: number) =>
-    buildHref("/admin/posts", { q, category, status, seed: seedRaw, pinned: pinnedOnly ? "1" : undefined, page: p > 1 ? p : undefined });
+    buildHref("/admin/posts", { q, category, status, author: authorId, seed: seedRaw, pinned: pinnedOnly ? "1" : undefined, page: p > 1 ? p : undefined });
 
   return (
     <div>
+      {author && (
+        <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-4 shadow-card" aria-label="회원 작성글">
+          <div className="min-w-0">
+            <h2 className="break-words text-lg font-extrabold">{author.nickname}님의 홍보글</h2>
+            <p className="mt-1 text-xs text-muted">공개·숨김·차단·만료 및 작성자 삭제 기록을 조회할 수 있어요.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/users" prefetch={false} className="btn btn-outline btn-sm">회원 목록</Link>
+            <Link href="/admin/posts" prefetch={false} className="btn btn-outline btn-sm">전체 홍보글</Link>
+          </div>
+        </section>
+      )}
       <form action="/admin/posts" className="mb-4 grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap rounded-2xl border border-line bg-white p-3 shadow-card">
+        {authorId !== undefined && <input type="hidden" name="author" value={authorId} />}
         <label className="col-span-2 min-w-0 sm:min-w-[180px] sm:flex-1 text-xs font-semibold text-muted">
           검색
           <input name="q" defaultValue={q} placeholder="제목·소개·설명·태그" className="field mt-1 !py-2" />
@@ -80,7 +101,7 @@ export default async function AdminPosts({ searchParams }: Props) {
           <input type="checkbox" name="pinned" value="1" defaultChecked={pinnedOnly} className="accent-[#f04f4a]" /> 메인 고정만
         </label>
         <button className="btn btn-primary">검색</button>
-        <Link href="/admin/posts" className="btn btn-ghost">
+        <Link href={buildHref("/admin/posts", { author: authorId })} className="btn btn-ghost">
           초기화
         </Link>
       </form>
@@ -181,7 +202,7 @@ export default async function AdminPosts({ searchParams }: Props) {
             </li>
           );
         })}
-        {items.length === 0 && <li className="rounded-2xl border border-dashed border-line bg-soft/60 py-12 text-center text-muted">조건에 맞는 글이 없어요.</li>}
+        {items.length === 0 && <li className="rounded-2xl border border-dashed border-line bg-soft/60 py-12 text-center text-muted">{author ? "이 회원의 조건에 맞는 홍보글이 없어요." : "조건에 맞는 글이 없어요."}</li>}
       </ul>
 
       <Pagination page={page} totalPages={Math.max(1, Math.ceil(total / pageSize))} hrefFor={href} />
