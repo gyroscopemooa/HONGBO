@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { adminSetUserStatus } from "../actions";
 import { Pagination } from "@/components/Pagination";
-import { getCurrentUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { buildHref } from "@/lib/listing";
 import { store } from "@/lib/store";
 import { cleanQuery, formatDate, parsePositiveInt } from "@/lib/utils";
@@ -8,11 +9,12 @@ import { cleanQuery, formatDate, parsePositiveInt } from "@/lib/utils";
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function AdminUsers({ searchParams }: Props) {
+  const me = await requireAdmin();
   const sp = await searchParams;
   const q = cleanQuery(sp.q);
   const page = parsePositiveInt(sp.page, 1);
   const pageSize = 30;
-  const [{ items, total }, me] = await Promise.all([store.listProfiles({ q, page, pageSize }), getCurrentUser()]);
+  const { items, total } = await store.listProfiles({ q, page, pageSize });
 
   return (
     <div>
@@ -21,14 +23,16 @@ export default async function AdminUsers({ searchParams }: Props) {
         <button className="btn btn-primary">검색</button>
       </form>
       <p className="mb-3 text-sm text-muted">
-        총 <b className="text-ink">{total.toLocaleString()}</b>명
+        총 <b className="text-ink">{total.toLocaleString()}</b>명 · 닉네임을 누르면 작성한 홍보글을 볼 수 있어요.
       </p>
       <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white shadow-card">
         {items.map((u) => (
           <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <div className="min-w-0">
-              <p className="truncate font-bold">
-                {u.nickname}
+            <div className="min-w-0 flex-1">
+              <p className="flex flex-wrap items-center gap-1.5 font-bold">
+                <Link href={buildHref("/admin/posts", { author: u.id })} prefetch={false} className="min-w-0 break-words text-brand-dark underline decoration-brand-dark/40 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2" aria-label={`${u.nickname}님의 홍보글 보기`}>
+                  {u.nickname}
+                </Link>
                 {u.status === "blocked" && <span className="ml-2 rounded-md bg-[#ffe9e8] px-1.5 py-0.5 text-[11.5px] font-bold text-[#c93a35]">작성 제한</span>}
               </p>
               <p className="truncate text-xs text-faint">
