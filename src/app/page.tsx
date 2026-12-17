@@ -61,7 +61,7 @@ const homeHeroAds = timedPublicCache(45_000, () => listHeroAds({ liveOnly: true 
 
 export default async function HomePage() {
   // 홈 핵심 데이터와 하단 게시판을 동시에 불러옵니다.
-  const [{ popular, weekly, latest, published, sideBanners, stripBanners, notices, premium, adBanners, pinnedBanner, exclusive }, reviewBoard, communityBoard, meetupBoard, heroAdRows] = await Promise.all([
+  const [{ popular, weekly, latest, published, sideBanners, stripBanners, notices, premium, adBanners, pinnedBanner, latestPinned, exclusive }, reviewBoard, communityBoard, meetupBoard, heroAdRows] = await Promise.all([
     getHomeData(),
     edgePublicCache("home-reviews-preview-v1", 300, loadHomeReviews, homeReviews.get).catch(() => []),
     edgePublicCache("home-community-preview-v1", 300, loadHomeCommunity, homeCommunity.get).catch(() => []),
@@ -255,8 +255,11 @@ export default async function HomePage() {
             </Link>
           </div>
           <div className="divide-y divide-line/60">
-            {published.slice(0, 11).map((p) => (
-              <PostRow key={p.id} post={p} />
+            {(latestPinned
+              ? [published[0], latestPinned, ...published.slice(1).filter((p) => p.id !== latestPinned.id)].filter(Boolean).slice(0, 11)
+              : published.slice(0, 11)
+            ).map((p) => (
+              <PostRow key={p.id} post={p} hideTime={p.id === latestPinned?.id} />
             ))}
           </div>
         </section>

@@ -1,6 +1,6 @@
 import "server-only";
 import { applyPremiumCreative } from "./ad-creative";
-import { AD_PREMIUM_SLOTS, HOUSE_AD_POST_ID, bannerAvailability, shuffle } from "./ads";
+import { AD_PREMIUM_SLOTS, HOUSE_AD_POST_ID, LATEST_PINNED_POST_ID, bannerAvailability, shuffle } from "./ads";
 import { LIMITS } from "./constants";
 import { store } from "./store";
 import type { AdCreative, Post } from "./types";
@@ -120,15 +120,17 @@ async function loadHomeCore() {
 }
 
 async function loadHomeAds() {
-  const [premium, adBanners, house] = await Promise.all([
+  const [premium, adBanners, house, latestPinnedRaw] = await Promise.all([
     getLiveAdPosts("premium"),
     getLiveBannerAds(),
     store.getPost(HOUSE_AD_POST_ID).catch(() => null),
+    store.getPost(LATEST_PINNED_POST_ID).catch(() => null),
   ]);
+  const latestPinned = latestPinnedRaw && isPostPublic(latestPinnedRaw) ? latestPinnedRaw : null;
   const houseOk = house && isPostPublic(house) ? house : null;
   const premiumOut = houseOk ? pinFirst(premium, houseOk) : premium;
   const pinnedBanner = houseOk ? adBanners.items.find(({ post }) => post.id === houseOk.id) ?? { post: houseOk, creative: null } : null;
-  return { premium: premiumOut, adBanners, pinnedBanner };
+  return { premium: premiumOut, adBanners, pinnedBanner, latestPinned };
 }
 
 export function isPostPublic(p: Pick<Post, "status" | "expiresAt">): boolean {

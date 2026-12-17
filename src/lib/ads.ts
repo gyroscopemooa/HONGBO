@@ -90,6 +90,8 @@ export function selectWideBannerAds<T extends { post: { id: number }; freeTrial:
  * 글 번호는 운영 DB 기준이며, 공개 중인 글만 표시합니다.
  */
 export const HOUSE_AD_POST_ID = 41;
+/** 홈 "최신 홍보글" 2번째 자리에 고정하는 글(1번은 항상 진짜 최신글). */
+export const LATEST_PINNED_POST_ID = 285;
 
 /** 두 기간이 겹치는가 */
 export const overlaps = (aS: number, aE: number, bS: number, bE: number) => aS < bE && bS < aE;

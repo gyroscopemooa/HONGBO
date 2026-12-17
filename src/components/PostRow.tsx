@@ -7,7 +7,7 @@ import { NewBadge } from "./NewBadge";
 import { PostImage } from "./PostImage";
 
 /** 최신 홍보글 리스트용 카드 */
-export function PostRow({ post }: { post: Post }) {
+export function PostRow({ post, hideTime = false }: { post: Post; hideTime?: boolean }) {
   const period = promotionPeriodLabel(post.extra);
 
   return (
@@ -33,7 +33,7 @@ export function PostRow({ post }: { post: Post }) {
         </h3>
         <p className="truncate text-[13px] text-muted">{post.shortDescription}</p>
       </div>
-      {isWithinWeek(post.publishedAt) && (
+      {!hideTime && isWithinWeek(post.publishedAt) && (
         <time dateTime={post.publishedAt} className="shrink-0 whitespace-nowrap text-xs text-faint sm:text-[12.5px]">
           {relativeTime(post.publishedAt)}
         </time>
