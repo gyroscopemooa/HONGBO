@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="이용약관" updated="2026년 10월 3일">
+    <LegalPage title="이용약관" updated="2026년 12월 17일">
       <h2>제1조 (목적)</h2>
       <p>
         이 약관은 더홍보(www.thehongbo.com, 이하 &ldquo;서비스&rdquo;)가 제공하는 무료 홍보 게시 서비스의 이용과 관련하여 서비스와 이용자 사이의 권리, 의무 및
@@ -60,7 +60,14 @@ export default function TermsPage() {
       <h2>제8조 (약관의 변경)</h2>
       <p>서비스는 필요한 경우 약관을 변경할 수 있으며, 변경 시 시행일 7일 전부터 공지사항을 통해 알립니다.</p>
 
-      <h2>제9조 (문의)</h2>
+      <h2>제9조 (유료 이용권)</h2>
+      <ol>
+        <li>홍보글 게시는 무료이며, 중복 등록권·끌올 이용권·올인원 패키지 등 유료 이용권은 선택 사항입니다. 가격, 포함 혜택, 이용 기간은 <Link href="/paid-items">유료 아이템</Link> 화면에 표시된 내용을 따릅니다.</li>
+        <li>유료 이용권은 입금 확인 후 적용되고 자동 결제되지 않습니다. 환불은 <Link href="/policy#paid-refund">운영정책의 환불 규정</Link>을 따릅니다.</li>
+        <li>다시 홍보하기의 계정별 한도 등 이용 조건은 남용 방지를 위해 운영정책에 따라 조정될 수 있으며, 변경 시 제8조에 따라 알립니다.</li>
+      </ol>
+
+      <h2>제10조 (문의)</h2>
       <p>
         서비스 이용 중 문의는 <Link href="/contact">문의하기</Link>를 이용해주세요.
       </p>

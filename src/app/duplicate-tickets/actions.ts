@@ -4,20 +4,23 @@ import { revalidatePath } from "next/cache";
 import { getCurrentUser, requireAdmin } from "@/lib/auth";
 import { duplicateTickets, DUPLICATE_TICKET_PRICE, renewalTickets, RENEWAL_TICKET_PRICE } from "@/lib/duplicate-tickets";
 import { supabaseConfigured } from "@/lib/env";
+import { notifyAdmin } from "@/lib/notify";
 
 export async function requestDuplicateTicket() {
   const user = await getCurrentUser();
   if (!user || user.status === "blocked" || !supabaseConfigured()) return;
-  const { error } = await duplicateTickets().insert({ user_id: user.id, amount_won: DUPLICATE_TICKET_PRICE });
+  const { data, error } = await duplicateTickets().insert({ user_id: user.id, amount_won: DUPLICATE_TICKET_PRICE }).select("id").single();
   if (error && error.code !== "23505") throw error;
+  if (data) await notifyAdmin("[더홍보] 중복 등록권 입금 확인 요청", `입금자명: 중복${data.id}\n금액: ${DUPLICATE_TICKET_PRICE.toLocaleString("ko-KR")}원\n관리자 > 중복 등록권에서 승인해주세요.`);
   revalidatePath("/duplicate-tickets");
 }
 
 export async function requestRenewalTicket() {
   const user = await getCurrentUser();
   if (!user || user.status === "blocked" || !supabaseConfigured()) return;
-  const { error } = await renewalTickets().insert({ user_id: user.id, amount_won: RENEWAL_TICKET_PRICE });
+  const { data, error } = await renewalTickets().insert({ user_id: user.id, amount_won: RENEWAL_TICKET_PRICE }).select("id").single();
   if (error && error.code !== "23505") throw error;
+  if (data) await notifyAdmin("[더홍보] 끌올 이용권 입금 확인 요청", `입금자명: 끌올${data.id}\n금액: ${RENEWAL_TICKET_PRICE.toLocaleString("ko-KR")}원\n관리자 > 중복 등록권에서 승인해주세요.`);
   revalidatePath("/duplicate-tickets");
 }
 

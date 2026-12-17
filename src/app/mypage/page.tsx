@@ -11,6 +11,7 @@ import { getAppealStates } from "@/lib/post-appeals";
 import { effectiveStatus } from "@/lib/queries";
 import { store } from "@/lib/store";
 import { LIMITS } from "@/lib/constants";
+import { DAILY_BUMPS_FREE, DAILY_BUMPS_MEMBER, getMembershipStatus } from "@/lib/membership";
 import { daysUntil, formatCount, formatDate, relativeTime } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -22,6 +23,7 @@ export default async function MyPage() {
   const user = await requireUser("/mypage");
   const { items } = await store.listPosts({ authorId: user.id, sort: "latest", pageSize: 100 });
   const posts = items.filter((p) => p.status !== "deleted");
+  const membership = await getMembershipStatus(user.id).catch(() => null);
   const appealStates = await getAppealStates(posts.filter(p => ["hidden", "blocked"].includes(p.status)).map(p => p.id));
 
   return (
@@ -47,6 +49,14 @@ export default async function MyPage() {
           닉네임은 내 글의 상세 페이지에만 작게 표시돼요. Google 이름과 이메일은 공개되지 않아요.
         </p>
       </section>
+
+      <p className="mb-6 rounded-xl bg-soft px-4 py-3 text-[14px]">
+        {membership?.current
+          ? `올인원 이용 중 · 종료 ${formatDate(membership.current.ends_at!)} · 포함 다시 홍보 ${membership.current.bump_quota - membership.current.bump_used}회 남음 · 하루 ${DAILY_BUMPS_MEMBER}회`
+          : `다시 홍보하기는 계정당 24시간에 ${DAILY_BUMPS_FREE}회예요.`}
+        {membership?.pending && " · 올인원 입금 확인 대기 중"}
+        <Link href="/paid-items/all-in-one" className="ml-2 underline">{membership?.current ? "연장하기" : "올인원 보기"}</Link>
+      </p>
 
       {user.status === "blocked" && (
         <p role="alert" className="mb-6 rounded-xl bg-brand-soft px-4 py-3 text-[14px] font-medium text-brand-dark">

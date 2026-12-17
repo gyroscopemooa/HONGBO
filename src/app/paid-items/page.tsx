@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DUPLICATE_TICKET_PRICE, RENEWAL_TICKET_PRICE } from "@/lib/duplicate-tickets";
+import { ALL_IN_ONE_BUMPS, ALL_IN_ONE_DAYS, ALL_IN_ONE_PRICE, DAILY_BUMPS_MEMBER } from "@/lib/membership";
 
 export const metadata: Metadata = {
   title: "유료 아이템",
@@ -26,7 +27,6 @@ const items = [
 
 const monthlyPlans = [
   { name: "홍보글 월간권", price: 9900, benefits: ["홍보글 동시 공개 최대 10개"] },
-  { name: "풀패키지", price: 14900, benefits: ["홍보글 동시 공개 최대 15개", "중복글 1개 공개 포함", "유료 끌올 매월 15회"] },
 ];
 
 export default function PaidItemsPage() {
@@ -48,6 +48,19 @@ export default function PaidItemsPage() {
         </div>
       </section>
 
+      <section aria-labelledby="all-in-one" className="space-y-4">
+        <h2 id="all-in-one" className="text-xl font-bold">올인원 패키지</h2>
+        <article className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
+          <p className="text-2xl font-black">{ALL_IN_ONE_PRICE.toLocaleString("ko-KR")}원 <span className="text-sm font-medium text-muted">/ {ALL_IN_ONE_DAYS}일</span></p>
+          <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-2">
+            <li>다시 홍보 {ALL_IN_ONE_BUMPS}회 포함, 계정 하루 한도 {DAILY_BUMPS_MEMBER}회로 확대</li>
+            <li>중복 등록권 1장 포함</li>
+            <li>이용 중에 다시 신청하면 현재 종료일 뒤로 {ALL_IN_ONE_DAYS}일이 이어져요. 자동 결제는 없어요.</li>
+          </ul>
+          <Link href="/paid-items/all-in-one" className="btn btn-primary self-start" aria-label="올인원 패키지 구매하기">구매하기</Link>
+        </article>
+      </section>
+
       <section aria-labelledby="monthly-plans" className="space-y-4">
         <div>
           <h2 id="monthly-plans" className="text-xl font-bold">월간 이용권</h2>
@@ -64,7 +77,7 @@ export default function PaidItemsPage() {
             </article>
           ))}
         </div>
-        <p className="text-sm text-muted">포함된 끌올을 모두 쓰면 개별 5회권을 추가로 구매할 수 있어요.</p>
+        <p className="text-sm text-muted">올인원 포함 끌올을 모두 쓰면 개별 5회권을 추가로 구매할 수 있어요. 환불 기준은 <Link href="/policy#paid-refund" className="underline">운영정책</Link>에서 확인하세요.</p>
       </section>
     </main>
   );

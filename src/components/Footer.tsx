@@ -32,6 +32,7 @@ export function Footer() {
               ["/advertise", "광고 상품"],
               ["/paid-items", "유료 아이템"],
               ["/policy#ads-refund", "광고 환불 규정"],
+              ["/policy#paid-refund", "이용권 환불 규정"],
               ["/contact#ads", "광고문의"],
             ].map(([href, label], i) => (
               <span key={href} className="flex items-center">
