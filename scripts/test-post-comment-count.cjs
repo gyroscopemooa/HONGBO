@@ -13,7 +13,7 @@ function setup(rows) {
   const mocks = {
     'server-only': {}, '../post-duplicates': {isDuplicatePost: () => true},
     '../supabase/admin': {getAdminClient: () => ({from: () => query})}, '../ads': {},
-    '../promotion-fields': {}, '../daily-ranking': {},
+    '../promotion-fields': {}, '../daily-ranking': {}, '../weekly-popularity': {}, '../edge-public-cache': {},
     '../constants': {resolveServiceCategory: category => category, resolveServiceField: () => undefined, legacyServiceField: () => undefined, isIndependentService: () => false},
   };
   const exports = {};

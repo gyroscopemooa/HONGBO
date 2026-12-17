@@ -168,6 +168,10 @@ function MemberMetrics({ id, posts, reports, ads, hero, now }: {
   );
 }
 
+function currentTime() {
+  return Date.now();
+}
+
 export default async function AdminUsers({ searchParams }: Props) {
   const me = await requireAdmin();
   const sp = await searchParams;
@@ -180,7 +184,7 @@ export default async function AdminUsers({ searchParams }: Props) {
   const reports = groupByMember<ReportMetric>(metrics.reports, (r) => r.authorId);
   const ads = groupByMember<AdMetric>(metrics.ads, (a) => a.requested_by);
   const hero = groupByMember<AdMetric>(metrics.hero, (a) => a.requested_by);
-  const now = Date.now();
+  const now = currentTime();
 
   return (
     <div>
