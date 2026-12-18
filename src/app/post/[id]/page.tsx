@@ -152,7 +152,7 @@ export default async function PostDetailPage({ params, searchParams }: Props) {
   if (post.category === "products" && post.extra.deliveryMethod && post.extra.deliveryPeriod) rows.push({ icon: <CalendarClock size={15} />, k: "평균 배송기간", v: post.extra.deliveryPeriod });
   if (post.category === "products" && post.extra.saleMethod) rows.push({ icon: <Info size={15} />, k: "판매방법", v: post.extra.saleMethod });
   if (post.contact) rows.push({ icon: <Phone size={15} />, k: "연락 방법", v: post.contact });
-  if (author) rows.push({ icon: <UserRound size={15} />, k: "작성자", v: author.nickname });
+  if (author) rows.push({ icon: <UserRound size={15} />, k: "작성자", v: user?.isAdmin ? <Link href={`/admin/posts?author=${author.id}`} prefetch={false} className="font-semibold text-brand-dark underline underline-offset-2">{author.nickname}</Link> : author.nickname });
 
   const linkedVideo = parseYoutubeVideo(post.externalUrl);
   const videoId = post.extra.youtubeId ?? (linkedVideo?.shorts ? linkedVideo.id : undefined);
