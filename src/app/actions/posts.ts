@@ -150,12 +150,17 @@ export async function renewPostAction(id: number, useTicket = false): Promise<Ac
   if (result === "expired") return { ok: false, message: "공개 기간이 끝난 글은 다시 홍보할 수 없어요." };
   if (result === "cooldown") return { ok: false, message: "다시 홍보하기는 하루에 한 번만 할 수 있어요." };
   if (result === "unavailable") return { ok: false, message: "다시 홍보할 수 없는 글이에요." };
+  if (result.startsWith("account_limit:")) {
+    return { ok: false, message: `다시 홍보하기는 계정당 24시간에 ${result.slice(14)}회까지 가능해요. 올인원 패키지는 하루 한도가 더 넉넉해요.` };
+  }
   if (result === "ticket_required") return { ok: false, code: "renewal_ticket", message: "이 게시물의 무료 10회를 모두 사용했어요." };
   if (result === "confirm_ticket") return { ok: false, code: "confirm_renewal", message: "무료 10회를 모두 사용했어요. 이용권 1회를 사용할까요?" };
   revalidatePath("/", "layout");
   return {
     ok: true,
-    message: result === "paid"
+    message: result.startsWith("plan:")
+      ? `다시 홍보했어요. 올인원 포함 횟수 1회를 사용했어요. 남은 포함 횟수는 ${result.slice(5)}회예요.`
+      : result === "paid"
       ? "다시 홍보했어요. 이용권 1회를 사용했어요."
       : `다시 홍보했어요. 이 게시물의 남은 무료 횟수는 ${result}회예요.`,
   };
