@@ -116,9 +116,7 @@ export function AdRequestForm({
   posts,
   action,
   initialKind = "premium",
-  freeTrial = true,
 }: {
-  freeTrial?: boolean;
   initialKind?: "premium" | "banner";
   posts: AdBannerPost[];
   action: (formData: FormData) => void | Promise<void>;
@@ -151,6 +149,7 @@ export function AdRequestForm({
 
   return (
     <form action={action} className="mt-4 space-y-5">
+      <input type="hidden" name="applicationType" value="paid" />
       <input type="hidden" name="creative" value={creative ? JSON.stringify(creative) : ""} />
 
       <label className="block text-[14px] font-bold text-ink-2">
@@ -257,10 +256,7 @@ export function AdRequestForm({
         </fieldset>
       )}
 
-      {freeTrial ? <>
-        <input type="hidden" name="plan" value="week" />
-        <p className="rounded-xl bg-brand-soft p-3 text-[14px] font-bold">무료 체험: 계정당 1회 · 게시물 1개 · 승인 후 7일<br /><span className="text-[13px] font-normal">같은 게시물 재신청과 무료 기간 연장은 불가해요. 이후 노출은 유료 광고로 문의해주세요.</span></p>
-      </> : (      <fieldset>
+      <fieldset>
         <legend className="mb-1.5 text-[14px] font-bold text-ink-2">기간</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {(["week", "month"] as const).map((p) => (
@@ -273,15 +269,13 @@ export function AdRequestForm({
         </div>
       </fieldset>
 
-)}
-
       <ul className="space-y-1 text-[13px] text-muted">
-        <li className="flex gap-1.5"><Check size={14} className="mt-0.5 shrink-0 text-brand" aria-hidden /><span className="min-w-0">{freeTrial ? "무료 신청은 입금 없이 관리자 검토·승인 후 7일 동안 노출돼요." : "입금 확인과 관리자 검토·승인 후 선택한 기간 동안 노출돼요."}</span></li>
+        <li className="flex gap-1.5"><Check size={14} className="mt-0.5 shrink-0 text-brand" aria-hidden /><span className="min-w-0">입금 확인과 관리자 검토·승인 후 선택한 기간 동안 노출돼요.</span></li>
         <li className="flex gap-1.5"><Check size={14} className="mt-0.5 shrink-0 text-brand" aria-hidden /><span className="min-w-0">광고 카드에는 &quot;광고&quot; 표시가 붙어요. 운영정책에 어긋난 글·문구·이미지는 승인되지 않을 수 있어요.</span></li>
-        <li className="flex gap-1.5"><Check size={14} className="mt-0.5 shrink-0 text-brand" aria-hidden /><span className="min-w-0">무료 노출이 끝나도 자동 결제되지 않아요. 자세한 기준은 <a href="/policy#ads-refund" className="underline">운영정책</a>을 확인해주세요.</span></li>
+        <li className="flex gap-1.5"><Check size={14} className="mt-0.5 shrink-0 text-brand" aria-hidden /><span className="min-w-0">광고 기간이 끝나도 자동 결제되지 않아요. 자세한 기준은 <a href="/policy#ads-refund" className="underline">운영정책</a>을 확인해주세요.</span></li>
       </ul>
       <button className="btn btn-primary btn-lg" disabled={uploadMissing}>
-        {freeTrial ? "무료 광고 신청하기" : "광고 신청하기"}
+        광고 신청하기
       </button>
     </form>
   );

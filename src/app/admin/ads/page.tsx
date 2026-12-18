@@ -75,7 +75,7 @@ export default async function AdminAds({ searchParams }: { searchParams: Promise
         </p>
       )}
       <p className="text-[14px] text-muted">
-        프리미엄 <b className="text-ink-2">{premiumLive}/{AD_PREMIUM_SLOTS}</b>칸 · 와이드 배너 무료 체험 <b className="text-ink-2">{freeBanner.used}/{freeBanner.capacity}</b>자리 · 유료 광고 <b className="text-ink-2">{paidBanner.used}/{paidBanner.capacity}</b>자리 사용 중. 무료 여부와 신청 내용을 검토한 뒤 <b className="text-ink-2">승인</b>하면 그 시점부터 기간이 시작돼요.
+        프리미엄 <b className="text-ink-2">{premiumLive}/{AD_PREMIUM_SLOTS}</b>칸 · 와이드 배너 기존 체험 <b className="text-ink-2">{freeBanner.used}</b>건(신규 모집 종료) · 유료 광고 <b className="text-ink-2">{paidBanner.used}/{paidBanner.capacity}</b>자리 사용 중. 무료 여부와 신청 내용을 검토한 뒤 <b className="text-ink-2">승인</b>하면 그 시점부터 기간이 시작돼요.
       </p>
 
       <section aria-label="승인 대기">

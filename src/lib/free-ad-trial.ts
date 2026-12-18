@@ -2,9 +2,7 @@ import "server-only";
 import { store } from "./store";
 import { listHeroAds } from "./hero-ad-store";
 
-export function freeAdTrialEnabled() { return process.env.AD_FREE_TRIAL_ENABLED !== "false"; }
-export const TRIAL_PREFIX = "[FREE7:";
-export function trialMemo(postId: number, memo: string | null) { return `${TRIAL_PREFIX}${postId}] ${memo ?? ""}`.slice(0,500); }
+// 신규 무료 체험은 종료. 이전 신청의 저장 형식과 승인/중복 확인만 유지합니다.
 export function parseTrialMemo(memo: string | null) {
   const match = memo?.match(/^\[FREE7:(\d+)\] /);
   return { freeTrial: !!match, postId: match ? Number(match[1]) : null, memo: match ? memo!.slice(match[0].length) : memo };

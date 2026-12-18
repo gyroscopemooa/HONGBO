@@ -601,12 +601,11 @@ export const localStore: Store = {
     );
   },
 
-  async requestAd({ postId, kind, plan, requestedBy, creative, freeTrial = false }) {
-    if (freeTrial) plan = "week";
+  async requestAd({ postId, kind, plan, requestedBy, creative }) {
     const db = load();
     const ad: Ad = {
       id: db.nextAdId++,
-      freeTrial,
+      freeTrial: false,
       postId,
       kind,
       plan,
@@ -615,7 +614,7 @@ export const localStore: Store = {
       startsAt: null,
       endsAt: null,
       requestedBy,
-      creative: creative ?? null,
+      creative: creative ? { ...creative, freeTrial: false } : null,
       createdAt: new Date().toISOString(),
     };
     db.ads.push(ad);

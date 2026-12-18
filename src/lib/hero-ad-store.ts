@@ -1,4 +1,4 @@
-import { parseTrialMemo, trialMemo } from "./free-ad-trial";
+import { parseTrialMemo } from "./free-ad-trial";
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
@@ -70,7 +70,8 @@ export async function listHeroAds(opts: { requestedBy?: string; liveOnly?: boole
   return opts.liveOnly ? rows.filter((a) => isHeroLive(a)) : rows;
 }
 
-export async function requestHeroAd(input: HeroAdInput & { requestedBy: string | null; postId?: number; freeTrial?: boolean }): Promise<HeroAd> {
+export async function requestHeroAd(input: HeroAdInput & { requestedBy: string | null }): Promise<HeroAd> {
+  if (parseTrialMemo(input.memo).freeTrial) throw new Error("Reserved advertisement memo");
   if (supabaseConfigured()) {
     const { data, error } = await getAdminClient()
       .from("hero_ads")
@@ -85,7 +86,7 @@ export async function requestHeroAd(input: HeroAdInput & { requestedBy: string |
         image_url: input.imageUrl,
         link_mode: input.linkMode,
         link_url: input.linkUrl,
-        memo: input.freeTrial && input.postId ? trialMemo(input.postId, input.memo) : input.memo,
+        memo: input.memo,
         advertiser: input.advertiser,
       })
       .select("*")
@@ -94,7 +95,7 @@ export async function requestHeroAd(input: HeroAdInput & { requestedBy: string |
     return fromRow(data as Row);
   }
   const rows = readLocal();
-  const ad: HeroAd = { id: rows.reduce((m, r) => Math.max(m, r.id), 0) + 1, status: "requested", startsAt: null, endsAt: null, createdAt: new Date().toISOString(), ...input };
+  const ad: HeroAd = { id: rows.reduce((m, r) => Math.max(m, r.id), 0) + 1, status: "requested", startsAt: null, endsAt: null, createdAt: new Date().toISOString(), ...input, freeTrial: false, postId: null };
   writeLocal([ad, ...rows]);
   return ad;
 }

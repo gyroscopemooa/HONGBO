@@ -649,11 +649,11 @@ export const supabaseStore: Store = {
     return opts?.liveOnly ? list.filter((a) => isAdLive(a)) : list;
   },
 
-  async requestAd({ postId, kind, plan, requestedBy, creative, freeTrial = false }) {
+  async requestAd({ postId, kind, plan, requestedBy, creative }) {
     const { data, error } = await sb()
       .from("ads")
       // creative 컬럼은 0007 마이그레이션이 필요하므로, 직접 제작/업로드일 때만 값을 보냅니다.
-      .insert({ post_id: postId, kind, plan: freeTrial ? "week" : plan, status: "requested", requested_by: requestedBy, ...(freeTrial ? { creative: { ...(creative ?? { mode: "custom" }), freeTrial: true } } : creative ? { creative } : {}) })
+      .insert({ post_id: postId, kind, plan, status: "requested", requested_by: requestedBy, ...(creative ? { creative: { ...creative, freeTrial: false } } : {}) })
       .select("*")
       .single();
     if (error) fail("ads.request", error);

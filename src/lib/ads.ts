@@ -16,6 +16,17 @@ export function bannerAvailability(ads: Array<Pick<Ad, "kind" | "freeTrial">>, f
   return { used, capacity, label, fullMessage: used >= capacity ? `와이드 배너 ${label} ${capacity}자리가 모두 차 있어요.` : null };
 }
 
+/** 구 무료 신청 화면에서 넘어온 요청은 유료 신청으로 자동 전환하지 않습니다. */
+export function paidAdApplicationError(formData: Pick<FormData, "get">): string | null {
+  return formData.get("applicationType") === "paid" ? null : "무료 광고 체험 모집이 종료됐어요. 페이지를 새로고침하고 유료 광고 요금을 확인한 뒤 신청해주세요.";
+}
+
+/** 만료된 기존 체험 이력은 보존하되 새 유료 신청을 막지 않습니다. */
+export function blocksNewAdRequest(ad: Pick<Ad, "postId" | "kind" | "freeTrial" | "status" | "endsAt">, postId: number, kind: Ad["kind"], now = Date.now()): boolean {
+  if (ad.postId !== postId || ad.kind !== kind) return false;
+  return !ad.freeTrial || ad.status === "requested" || (!!ad.endsAt && new Date(ad.endsAt).getTime() > now);
+}
+
 export const AD_PLANS = {
   week: { label: "1주일", days: 7 },
   month: { label: "1개월", days: 30 },

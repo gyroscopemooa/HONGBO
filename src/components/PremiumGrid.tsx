@@ -1,8 +1,7 @@
-import { freeAdTrialEnabled } from "@/lib/free-ad-trial";
 import Link from "next/link";
 import { Crown, Plus } from "lucide-react";
 import type { Post } from "@/lib/types";
-import { dailyPageOffset, PREMIUM_PAGE_SIZE } from "@/lib/ads";
+import { AD_PRICES, dailyPageOffset, PREMIUM_PAGE_SIZE, won } from "@/lib/ads";
 import { PostCard } from "./PostCard";
 import { PremiumSlider } from "./PremiumSlider";
 
@@ -16,7 +15,6 @@ export const PREMIUM_MIN_SHOWN = 3;
  * 마지막 페이지에 남는 자리가 있을 때만 신청 안내 칸을 최대 2개 붙여요.
  */
 export function PremiumGrid({ ads, fill }: { ads: Post[]; fill: Post[] }) {
-  const freeTrial = freeAdTrialEnabled();
   const filler = fill.filter((p) => !ads.some((a) => a.id === p.id)).slice(0, Math.max(0, PREMIUM_MIN_SHOWN - ads.length));
   const pinned = ads[0]?.adPinned ? ads[0] : null;
   const rest = pinned ? ads.slice(1) : ads;
@@ -63,7 +61,7 @@ export function PremiumGrid({ ads, fill }: { ads: Post[]; fill: Post[] }) {
                     </span>
                     <span className="text-[14px] font-bold text-ink-2">내 홍보를 여기에</span>
                     <span className="text-[12px] leading-snug text-muted">
-                      {freeTrial ? "계정당 1회 · 7일 무료 체험" : "주 3만 원 · 월 5만 원"}
+                      주 {won(AD_PRICES.premium.week)} · 월 {won(AD_PRICES.premium.month)}
                       <br />
                       메인 최상단 고정
                     </span>

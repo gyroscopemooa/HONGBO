@@ -92,6 +92,8 @@ export function parseHeroAdInput(get: (k: string) => string): HeroParse {
 
   const advertiser = clean(get("advertiser"), HERO_LIMITS.advertiser) || null;
   const memo = String(get("memo") ?? "").replace(/\r\n/g, "\n").trim().slice(0, HERO_LIMITS.memo) || null;
+  // 기존 체험 기록의 서버 전용 접두어를 사용자 메모로 생성할 수 없게 합니다.
+  if (memo?.startsWith("[FREE7:")) return { ok: false, error: "광고 신청 메모를 확인해주세요." };
   const themeRaw = get("theme");
   const theme: HeroTheme = HERO_THEMES.some((t) => t.value === themeRaw) ? (themeRaw as HeroTheme) : "violet";
 

@@ -1,4 +1,3 @@
-import { freeAdTrialEnabled } from "@/lib/free-ad-trial";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Flame, Siren } from "lucide-react";
@@ -95,8 +94,7 @@ export default async function HomePage() {
   const bannerFill = fresh
     .filter((p) => p.primaryImageUrl && !used.has(p.id) && !bannerAds.some((a) => a.post.id === p.id))
     .slice(0, adBanners.free.capacity - freeCount);
-  const freeTrial = freeAdTrialEnabled();
-  const bannerFullMessage = (freeTrial ? adBanners.free : adBanners.paid).fullMessage;
+  const bannerFullMessage = adBanners.paid.fullMessage;
   const bannerCount = bannerAds.length + bannerFill.length + 1;
   const bannerApplicationLabel = bannerFullMessage ? "와이드 배너 만석 안내" : "와이드 배너 광고 신청";
 
@@ -165,7 +163,7 @@ export default async function HomePage() {
           <li className="w-full shrink-0 snap-center">
             <BannerPlaceholder
               title={bannerApplicationLabel}
-              description={bannerFullMessage ?? (freeTrial ? "계정당 1회 · 7일 무료 체험" : `주 ${won(AD_PRICES.banner.week)} · 월 ${won(AD_PRICES.banner.month)}`)}
+              description={bannerFullMessage ?? `주 ${won(AD_PRICES.banner.week)} · 월 ${won(AD_PRICES.banner.month)}`}
             />
           </li>
         </BannerSlider>
