@@ -100,9 +100,16 @@ export function invalidateHomeData() {
   homeAds.invalidate();
 }
 
+/** 최신순 미리보기에서 운영자 안내글을 2번째 칸에 둡니다. 1번째는 실제 최신글로 남겨둡니다. */
+function pinSecond(list: Post[], pinned: Post | null | undefined): Post[] {
+  if (!pinned) return list;
+  const rest = list.filter((p) => p.id !== pinned.id);
+  return [...rest.slice(0, 1), pinned, ...rest.slice(1)].slice(0, Math.max(list.length, 2));
+}
+
 export async function getHomeData() {
   const [core, ads] = await Promise.all([homeCore.get(), homeAds.get()]);
-  return { ...core, ...ads };
+  return { ...core, ...ads, latest: pinSecond(core.latest, ads.pinnedBanner?.post) };
 }
 
 async function loadHomeCore() {
