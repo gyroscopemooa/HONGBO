@@ -1,5 +1,6 @@
 import "server-only";
 import { applyPremiumCreative } from "./ad-creative";
+import { PROMOTION_WRITING_GUIDE_ID } from "./promotion-writing-guide";
 import { AD_PREMIUM_SLOTS, HOUSE_AD_POST_ID, bannerAvailability, shuffle } from "./ads";
 import { LIMITS } from "./constants";
 import { store } from "./store";
@@ -100,8 +101,8 @@ export function invalidateHomeData() {
   homeAds.invalidate();
 }
 
-/** 최신순 미리보기에서 운영자 안내글을 2번째 칸에 둡니다. 1번째는 실제 최신글로 남겨둡니다. */
-function pinSecond(list: Post[], pinned: Post | null | undefined): Post[] {
+/** 최신순 목록에서 운영자 안내글을 2번째 칸에 둡니다. 1번째는 실제 최신글로 남겨둡니다. */
+export function pinSecond(list: Post[], pinned: Post | null | undefined): Post[] {
   if (!pinned) return list;
   const rest = list.filter((p) => p.id !== pinned.id);
   return [...rest.slice(0, 1), pinned, ...rest.slice(1)].slice(0, Math.max(list.length, 2));
@@ -109,11 +110,11 @@ function pinSecond(list: Post[], pinned: Post | null | undefined): Post[] {
 
 export async function getHomeData() {
   const [core, ads] = await Promise.all([homeCore.get(), homeAds.get()]);
-  return { ...core, ...ads, latest: pinSecond(core.latest, ads.pinnedBanner?.post) };
+  return { ...core, ...ads };
 }
 
 async function loadHomeCore() {
-  const [popular, latest, published, side, strip, notices, exclusive, weekly] = await Promise.all([
+  const [popular, latest, published, side, strip, notices, exclusive, weekly, guide] = await Promise.all([
     getPopularPosts(22),
     store.listPosts({ publicOnly: true, sort: "latest", pageSize: 20, includeTotal: false }),
     store.listPosts({ publicOnly: true, sort: "published", pageSize: 20, includeTotal: false }),
@@ -122,8 +123,10 @@ async function loadHomeCore() {
     store.listNotices(5),
     store.listPosts({ publicOnly: true, benefit: "exclusive", sort: "latest", page: 1, pageSize: 10 }),
     store.listPosts({ publicOnly: true, sort: "weekly", pageSize: 22 }).catch(() => null),
+    store.getPost(PROMOTION_WRITING_GUIDE_ID).catch(() => null),
   ]);
-  return { popular, weekly: weekly?.items ?? null, latest: latest.items, published: published.items, sideBanners: side, stripBanners: strip, notices, exclusive };
+  const guideOk = guide && isPostPublic(guide) ? guide : null;
+  return { popular, weekly: weekly?.items ?? null, latest: pinSecond(latest.items, guideOk), published: published.items, sideBanners: side, stripBanners: strip, notices, exclusive };
 }
 
 async function loadHomeAds() {

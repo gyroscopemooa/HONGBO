@@ -79,7 +79,7 @@ export async function ListView({
   ]);
   const publicGuide = guide && isPostPublic(guide) ? guide : null;
   // 기존 홍보글의 순서와 페이지별 노출 수를 보존합니다.
-  const items = publicGuide && params.page === 1 ? [publicGuide, ...result.items] : result.items;
+  const items = publicGuide && params.page === 1 ? [...result.items.slice(0, 1), publicGuide, ...result.items.slice(1)] : result.items;
   const total = result.total + Number(Boolean(publicGuide));
   const totalPages = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
 
