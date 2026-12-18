@@ -390,6 +390,11 @@ export const localStore: Store = {
     return load().posts.filter((p) => p.authorId === authorId && p.publishedAt >= sinceIso).length;
   },
 
+  async countAuthorPublicPosts(authorId) {
+    const now = Date.now();
+    return load().posts.filter((p) => p.authorId === authorId && isPublic(p, now)).length;
+  },
+
   async findActiveDuplicate(authorId, input, excludeId) {
     const now = Date.now();
     const p = load().posts.find(

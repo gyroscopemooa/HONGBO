@@ -14,6 +14,7 @@ import { availableDuplicateTicket, hasDuplicateTicketPost } from "@/lib/duplicat
 import { isDuplicatePost } from "@/lib/post-duplicates";
 import { createDuplicatePost } from "@/lib/store/supabase";
 import { supabaseConfigured } from "@/lib/env";
+import { getPostLimit, POST_LIMIT_FREE } from "@/lib/membership";
 
 export type ActionResult =
   | { ok: true; id?: number; message?: string }
@@ -43,6 +44,18 @@ export async function createPostAction(raw: unknown, ticketId?: number): Promise
     return { ok: false, message: `하루에 등록할 수 있는 홍보글(${LIMITS.postsPerDay}개)을 모두 사용했어요.` };
   }
   const duplicate = await store.findActiveDuplicate(user.id, parsed.data);
+  // 동시 공개 한도: 새 글 등록에만 적용한다. 기존 글은 숨기거나 지우지 않는다. 중복 등록권으로 올리는 글은 무료 계정에서 1개를 더 허용한다.
+  if (!user.isAdmin) {
+    const usingTicket = !!duplicate && typeof ticketId === "number";
+    const limit = await getPostLimit(user.id);
+    const allowed = usingTicket && limit === POST_LIMIT_FREE ? limit + 1 : limit;
+    if (!(duplicate && !usingTicket) && (await store.countAuthorPublicPosts(user.id)) >= allowed) {
+      return {
+        ok: false,
+        message: `동시에 공개할 수 있는 홍보글(${allowed}개)을 모두 사용했어요. 월간 이용권으로 최대 10개까지 공개할 수 있어요. 유료 아이템 메뉴에서 확인해주세요.`,
+      };
+    }
+  }
   let postId: number | null;
   if (duplicate && supabaseConfigured() && typeof ticketId === "number" && Number.isSafeInteger(ticketId) && ticketId > 0) {
     postId = await createDuplicatePost(user.id, parsed.data, postExpiryFromNow(), ticketId);

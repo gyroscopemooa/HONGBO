@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentUser, requireAdmin } from "@/lib/auth";
 import { supabaseConfigured } from "@/lib/env";
-import { ALL_IN_ONE_PRICE, membershipOrders } from "@/lib/membership";
+import { ALL_IN_ONE_PRICE, MONTHLY_PRICE, membershipOrders } from "@/lib/membership";
 import { notifyAdmin } from "@/lib/notify";
 import { getAdminClient } from "@/lib/supabase/admin";
 
 function refresh() {
   revalidatePath("/paid-items/all-in-one");
+  revalidatePath("/paid-items/monthly");
   revalidatePath("/admin/duplicate-tickets");
   revalidatePath("/mypage");
 }
@@ -28,6 +29,21 @@ export async function requestMembership() {
   await notifyAdmin("[더홍보] 올인원 패키지 입금 확인 요청", [
     `입금자명: 올인원${data.id}`,
     `금액: ${ALL_IN_ONE_PRICE.toLocaleString("ko-KR")}원`,
+    "입금 확인 후 관리자 > 중복 등록권(유료 이용권)에서 승인해주세요.",
+  ].join("\n"));
+  refresh();
+}
+
+export async function requestMonthlyMembership() {
+  const user = await getCurrentUser();
+  if (!user || user.status === "blocked" || !supabaseConfigured()) return;
+  const { data, error } = await membershipOrders()
+    .insert({ user_id: user.id, plan: "monthly_10", amount_won: MONTHLY_PRICE }).select("id").single();
+  if (error?.code === "23505") return refresh();
+  if (error) throw error;
+  await notifyAdmin("[더홍보] 월간권 입금 확인 요청", [
+    `입금자명: 월간${data.id}`,
+    `금액: ${MONTHLY_PRICE.toLocaleString("ko-KR")}원`,
     "입금 확인 후 관리자 > 중복 등록권(유료 이용권)에서 승인해주세요.",
   ].join("\n"));
   refresh();

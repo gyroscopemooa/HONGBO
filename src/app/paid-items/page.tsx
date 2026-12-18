@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DUPLICATE_TICKET_PRICE, RENEWAL_TICKET_PRICE } from "@/lib/duplicate-tickets";
-import { ALL_IN_ONE_BUMPS, ALL_IN_ONE_DAYS, ALL_IN_ONE_PRICE, DAILY_BUMPS_MEMBER } from "@/lib/membership";
+import { ALL_IN_ONE_BUMPS, ALL_IN_ONE_DAYS, ALL_IN_ONE_PRICE, DAILY_BUMPS_MEMBER, MONTHLY_DAYS, MONTHLY_PRICE, POST_LIMIT_ALL_IN_ONE, POST_LIMIT_FREE, POST_LIMIT_MONTHLY } from "@/lib/membership";
 
 export const metadata: Metadata = {
   title: "유료 아이템",
@@ -23,10 +23,6 @@ const items = [
     description: "글마다 다시 홍보하기 10회가 무료예요. 무료 횟수를 모두 사용한 글은 이용권으로 다시 홍보할 수 있어요.",
     href: "/duplicate-tickets?item=renewal#renewal",
   },
-];
-
-const monthlyPlans = [
-  { name: "홍보글 월간권", price: 9900, benefits: ["홍보글 동시 공개 최대 10개"] },
 ];
 
 export default function PaidItemsPage() {
@@ -54,6 +50,7 @@ export default function PaidItemsPage() {
           <p className="text-2xl font-black">{ALL_IN_ONE_PRICE.toLocaleString("ko-KR")}원 <span className="text-sm font-medium text-muted">/ {ALL_IN_ONE_DAYS}일</span></p>
           <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-2">
             <li>다시 홍보 {ALL_IN_ONE_BUMPS}회 포함, 계정 하루 한도 {DAILY_BUMPS_MEMBER}회로 확대</li>
+            <li>홍보글 동시 공개 최대 {POST_LIMIT_ALL_IN_ONE}개</li>
             <li>중복 등록권 1장 포함</li>
             <li>이용 중에 다시 신청하면 현재 종료일 뒤로 {ALL_IN_ONE_DAYS}일이 이어져요. 자동 결제는 없어요.</li>
           </ul>
@@ -62,21 +59,17 @@ export default function PaidItemsPage() {
       </section>
 
       <section aria-labelledby="monthly-plans" className="space-y-4">
-        <div>
-          <h2 id="monthly-plans" className="text-xl font-bold">월간 이용권</h2>
-          <p className="mt-1 text-sm text-muted">출시 준비 중이에요. 아래 가격과 혜택은 출시 전에 확정돼요.</p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {monthlyPlans.map((plan) => (
-            <article key={plan.name} className="space-y-3 rounded-2xl border border-line bg-soft p-5">
-              <h3 className="text-lg font-bold">{plan.name}</h3>
-              <p className="text-2xl font-black"><span className="text-sm font-medium text-muted">월 </span>{plan.price.toLocaleString("ko-KR")}원</p>
-              <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-2">
-                {plan.benefits.map((benefit) => <li key={benefit}>{benefit}</li>)}
-              </ul>
-            </article>
-          ))}
-        </div>
+        <h2 id="monthly-plans" className="text-xl font-bold">월간 이용권</h2>
+        <article className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
+          <h3 className="text-lg font-bold">홍보글 월간권</h3>
+          <p className="text-2xl font-black">{MONTHLY_PRICE.toLocaleString("ko-KR")}원 <span className="text-sm font-medium text-muted">/ {MONTHLY_DAYS}일</span></p>
+          <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-2">
+            <li>홍보글 동시 공개 최대 {POST_LIMIT_MONTHLY}개 (무료는 {POST_LIMIT_FREE}개)</li>
+            <li>이용 중에 다시 신청하면 현재 종료일 뒤로 {MONTHLY_DAYS}일이 이어져요. 자동 결제는 없어요.</li>
+            <li>기간이 끝나도 이미 올린 글은 숨기거나 지우지 않아요. 새 글 등록만 무료 한도로 돌아가요.</li>
+          </ul>
+          <Link href="/paid-items/monthly" className="btn btn-primary self-start" aria-label="월간권 구매하기">구매하기</Link>
+        </article>
         <p className="text-sm text-muted">올인원 포함 끌올을 모두 쓰면 개별 5회권을 추가로 구매할 수 있어요. 환불 기준은 <Link href="/policy#paid-refund" className="underline">운영정책</Link>에서 확인하세요.</p>
       </section>
     </main>

@@ -401,6 +401,17 @@ export const supabaseStore: Store = {
     return count ?? 0;
   },
 
+  async countAuthorPublicPosts(authorId) {
+    const { count, error } = await sb()
+      .from("posts")
+      .select("id", { count: "exact", head: true })
+      .eq("author_id", authorId)
+      .eq("status", "active")
+      .gt("expires_at", new Date().toISOString());
+    if (error) fail("posts.countPublic", error);
+    return count ?? 0;
+  },
+
   async findActiveDuplicate(authorId, input, excludeId) {
     // Page through all candidates: never silently skip members with many posts.
     for (let offset = 0; ; offset += 200) {

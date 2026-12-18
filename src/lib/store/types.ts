@@ -85,6 +85,8 @@ export interface Store {
   /** 시드 글 일괄 처리. 변경된 개수 반환 */
   bulkSeed(action: "hide" | "show" | "delete"): Promise<number>;
   countAuthorPostsSince(authorId: string, sinceIso: string): Promise<number>;
+  /** 지금 공개 중인 글 수 (동시 공개 한도 확인용) */
+  countAuthorPublicPosts(authorId: string): Promise<number>;
   findActiveDuplicate(authorId: string, input: PostInput, excludeId?: number): Promise<Post | null>;
 
   // ── analytics ──

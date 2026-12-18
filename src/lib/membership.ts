@@ -9,12 +9,22 @@ export const ALL_IN_ONE_BUMPS = 15;
 export const DAILY_BUMPS_FREE = 1;
 export const DAILY_BUMPS_MEMBER = 3;
 
+export type MembershipPlan = "all_in_one" | "monthly_10";
+export const MONTHLY_PRICE = 9900;
+export const MONTHLY_DAYS = 30;
+/** 동시 공개 한도: 무료 1개, 월간권 10개, 올인원 15개. 한도는 새 글 등록에만 적용하고 기존 글은 숨기지 않는다. */
+export const POST_LIMIT_FREE = 1;
+export const POST_LIMIT_MONTHLY = 10;
+export const POST_LIMIT_ALL_IN_ONE = 15;
+export const PLAN_DEPOSITOR_PREFIX: Record<MembershipPlan, string> = { all_in_one: "올인원", monthly_10: "월간" };
+
 export function membershipOrders() {
   return getAdminClient().from("membership_orders");
 }
 
 export type MembershipOrder = {
   id: number;
+  plan: MembershipPlan;
   amount_won: number;
   approved_at: string | null;
   starts_at: string | null;
@@ -24,7 +34,7 @@ export type MembershipOrder = {
   refunded_at: string | null;
 };
 
-const COLUMNS = "id, amount_won, approved_at, starts_at, ends_at, bump_quota, bump_used, refunded_at";
+const COLUMNS = "id, plan, amount_won, approved_at, starts_at, ends_at, bump_quota, bump_used, refunded_at";
 
 export type MembershipStatus = {
   /** 지금 이용 중인 이용권 */
@@ -35,11 +45,11 @@ export type MembershipStatus = {
 };
 
 /** 테이블이 아직 없으면(마이그레이션 전) 이용권이 없는 것으로 본다. */
-export async function getMembershipStatus(userId: string): Promise<MembershipStatus> {
+export async function getMembershipStatus(userId: string, plan: MembershipPlan = "all_in_one"): Promise<MembershipStatus> {
   const empty: MembershipStatus = { current: null, lastEndsAt: null, pending: null };
   if (!supabaseConfigured()) return empty;
   const { data, error } = await membershipOrders().select(COLUMNS + ", rejected_at")
-    .eq("user_id", userId).is("rejected_at", null).order("id");
+    .eq("user_id", userId).eq("plan", plan).is("rejected_at", null).order("id");
   if (error?.code === "PGRST205" || error?.code === "42P01") return empty;
   if (error) throw error;
   const rows = (data ?? []) as unknown as Array<MembershipOrder & { rejected_at: string | null }>;
@@ -57,4 +67,19 @@ export async function getMembershipStatus(userId: string): Promise<MembershipSta
 export function previewEndsAt(lastEndsAt: string | null, from = new Date()): Date {
   const base = lastEndsAt && Date.parse(lastEndsAt) > from.getTime() ? new Date(lastEndsAt) : from;
   return new Date(base.getTime() + ALL_IN_ONE_DAYS * 86_400_000);
+}
+
+/** 지금 적용되는 동시 공개 한도. 이용권 테이블이 없으면 무료 한도로 본다. */
+export async function getPostLimit(userId: string): Promise<number> {
+  if (!supabaseConfigured()) return POST_LIMIT_ALL_IN_ONE;
+  const nowIso = new Date().toISOString();
+  const { data, error } = await membershipOrders().select("plan")
+    .eq("user_id", userId).not("approved_at", "is", null).is("refunded_at", null)
+    .lte("starts_at", nowIso).gt("ends_at", nowIso);
+  if (error?.code === "PGRST205" || error?.code === "42P01" || error?.code === "42703") return POST_LIMIT_FREE;
+  if (error) throw error;
+  const plans = (data ?? []).map((row) => row.plan as MembershipPlan);
+  if (plans.includes("all_in_one")) return POST_LIMIT_ALL_IN_ONE;
+  if (plans.includes("monthly_10")) return POST_LIMIT_MONTHLY;
+  return POST_LIMIT_FREE;
 }
