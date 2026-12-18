@@ -322,7 +322,7 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
   const router = useRouter();
   const [f, setF] = useState<FormState>(() => (post ? postToFormState(post) : EMPTY));
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<{ text: string; login?: boolean; duplicate?: boolean; ticketId?: number | null } | null>(null);
+  const [formError, setFormError] = useState<{ text: string; login?: boolean; duplicate?: boolean; limit?: boolean; ticketId?: number | null } | null>(null);
   const [pending, start] = useTransition();
   const [busyCount, setBusyCount] = useState(0);
   const [confirmNoImage, setConfirmNoImage] = useState(false);
@@ -459,7 +459,7 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
         return;
       }
       setErrors(r.errors ?? {});
-      setFormError({ text: r.message, login: r.code === "auth", duplicate: r.code === "duplicate", ticketId: r.ticketId });
+      setFormError({ text: r.message, login: r.code === "auth", duplicate: r.code === "duplicate", limit: r.code === "post_limit", ticketId: r.ticketId });
       // 첫 오류 필드로 이동
       requestAnimationFrame(() => {
         const first = document.querySelector<HTMLElement>('[role="alert"]');
@@ -1210,10 +1210,15 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
                     </button>
                   ) : (
                     <Link href="/duplicate-tickets" target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
-                      중복 등록권 구매 · 1장 1,900원
+                      중복 등록권 구매 · 1장 4,900원
                     </Link>
                   )}
                 </div>
+              )}
+              {formError.limit && (
+                <Link href="/paid-items" target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-3 flex w-full !py-4 text-[16px] font-bold">
+                  유료 아이템 보러가기 · 월간권으로 최대 10개 공개
+                </Link>
               )}
               {formError.login && (
                 <>

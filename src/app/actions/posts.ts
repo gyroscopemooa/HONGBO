@@ -18,7 +18,7 @@ import { getPostLimit, POST_LIMIT_FREE } from "@/lib/membership";
 
 export type ActionResult =
   | { ok: true; id?: number; message?: string }
-  | { ok: false; message: string; errors?: FieldErrors; code?: "auth" | "duplicate" | "renewal_ticket" | "confirm_renewal"; ticketId?: number | null };
+  | { ok: false; message: string; errors?: FieldErrors; code?: "auth" | "duplicate" | "post_limit" | "renewal_ticket" | "confirm_renewal"; ticketId?: number | null };
 
 const NEED_LOGIN: ActionResult = { ok: false, message: "로그인이 필요해요.", code: "auth" };
 
@@ -52,6 +52,7 @@ export async function createPostAction(raw: unknown, ticketId?: number): Promise
     if (!(duplicate && !usingTicket) && (await store.countAuthorPublicPosts(user.id)) >= allowed) {
       return {
         ok: false,
+        code: "post_limit",
         message: `동시에 공개할 수 있는 홍보글(${allowed}개)을 모두 사용했어요. 월간 이용권으로 최대 10개까지 공개할 수 있어요. 유료 아이템 메뉴에서 확인해주세요.`,
       };
     }
