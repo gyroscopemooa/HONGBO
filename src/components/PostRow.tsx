@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Post } from "@/lib/types";
+import { PROMOTION_WRITING_GUIDE_ID } from "@/lib/promotion-writing-guide";
 import { isWithinWeek, relativeTime } from "@/lib/utils";
 import { CategoryBadge } from "./CategoryBadge";
 import { promotionPeriodLabel } from "@/lib/promotion-fields";
@@ -33,7 +34,7 @@ export function PostRow({ post }: { post: Post }) {
         </h3>
         <p className="truncate text-[13px] text-muted">{post.shortDescription}</p>
       </div>
-      {isWithinWeek(post.publishedAt) && (
+      {post.id !== PROMOTION_WRITING_GUIDE_ID && isWithinWeek(post.publishedAt) && (
         <time dateTime={post.publishedAt} className="shrink-0 whitespace-nowrap text-xs text-faint sm:text-[12.5px]">
           {relativeTime(post.publishedAt)}
         </time>

@@ -8,6 +8,7 @@ import { Eye, MapPin, MessageCircle, ThumbsUp } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { CATEGORY_MAP, LIMITS, benefitLabels, SERVICE_FIELDS, isServiceField } from "@/lib/constants";
 import type { Post } from "@/lib/types";
+import { PROMOTION_WRITING_GUIDE_ID } from "@/lib/promotion-writing-guide";
 import { productDiscount } from "@/lib/product-price";
 import { cn, formatCount, isWithinWeek, relativeTime } from "@/lib/utils";
 import { BenefitBadges } from "./BenefitBadges";
@@ -184,7 +185,7 @@ export function PostCard({ post, eager = false, preview = false, ad = false, ran
               <Eye size={13} aria-hidden />
               {formatCount(post.viewCount)}
             </span>
-          ) : isWithinWeek(post.publishedAt) ? (
+          ) : post.id !== PROMOTION_WRITING_GUIDE_ID && isWithinWeek(post.publishedAt) ? (
             <span className="shrink-0 whitespace-nowrap text-[10.5px] text-faint">{relativeTime(post.publishedAt)}</span>
           ) : null}
         </div>
