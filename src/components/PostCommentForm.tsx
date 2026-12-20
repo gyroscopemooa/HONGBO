@@ -1,8 +1,8 @@
 "use client";
 import { useActionState,useEffect,useRef } from "react";
-import { savePostComment } from "@/app/actions/post-comments";
-export function PostCommentForm({postId,commentId,mode="create",body=""}:{postId:number;commentId?:number;mode?:"create"|"edit"|"delete";body?:string}){
- const [state,action,pending]=useActionState(savePostComment,{ok:false,message:""});
+import { saveMeetupComment, savePostComment } from "@/app/actions/post-comments";
+export function PostCommentForm({postId,commentId,mode="create",body="",meetup=false}:{postId:number;commentId?:number;mode?:"create"|"edit"|"delete";body?:string;meetup?:boolean}){
+ const [state,action,pending]=useActionState(meetup ? saveMeetupComment : savePostComment,{ok:false,message:""});
  const ref=useRef<HTMLFormElement>(null);
  useEffect(()=>{if(state.ok&&mode==="create")ref.current?.reset();},[state,mode]);
  return <form ref={ref} action={action} className={mode==="delete"?"":"mt-4"} onSubmit={e=>{if(mode==="delete"&&!window.confirm("댓글을 삭제할까요?"))e.preventDefault();}}>

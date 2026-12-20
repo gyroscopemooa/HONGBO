@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MeetupDeleteButton } from "@/components/MeetupDeleteButton";
+import { PostComments } from "@/components/PostComments";
 import { getCurrentUser } from "@/lib/auth";
 import { getMeetup } from "@/lib/meetup-store";
 import { formatDate, relativeTime } from "@/lib/utils";
@@ -39,6 +40,7 @@ export default async function MeetupDetailPage({ params }: Props) {
           </div>
         )}
       </article>
+      <PostComments postId={post.id} meetup />
     </div>
   );
 }
