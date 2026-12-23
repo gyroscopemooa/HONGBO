@@ -882,6 +882,9 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
                 {f.exclusiveMethod === "code" && (
                   <Field id="exclusiveCode" label="쿠폰 번호(코드)" required error={errors.exclusiveCode} hint="더홍보 전용으로 새로 만든 코드를 권장해요. 사용자가 복사해서 쓰고, 업체는 이 코드로 더홍보 유입을 확인할 수 있어요.">
                     <input id="exclusiveCode" value={f.exclusiveCode} maxLength={EXCLUSIVE_CODE_MAX} onChange={(e) => set("exclusiveCode", e.target.value.replace(/\s/g, ""))} placeholder="예) THEHONGBO20" aria-invalid={!!errors.exclusiveCode} className="field font-mono" />
+                    <p role="note" className="mt-1.5 rounded-lg border border-brand-line bg-brand-soft px-3 py-2 text-[13px] font-bold leading-relaxed text-brand-dark">
+                      더홍보 전용으로 만든 코드만 넣을 수 있어요. 개인 추천인·초대 코드나 다른 곳에서도 쓰는 일반 코드를 넣으면 계정이 영구 정지됩니다.
+                    </p>
                   </Field>
                 )}
                 {f.exclusiveMethod === "link" && (
