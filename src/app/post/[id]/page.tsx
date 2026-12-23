@@ -32,6 +32,7 @@ import { supabaseConfigured } from "@/lib/env";
 import { isFavorite } from "@/lib/favorites-store";
 import { OwnerActions } from "@/components/OwnerActions";
 import { PostCard } from "@/components/PostCard";
+import { PostModeration } from "@/components/PostModeration";
 import { ReportButton } from "@/components/ReportButton";
 import { TrackEvent } from "@/components/TrackEvent";
 import { getCurrentUser } from "@/lib/auth";
@@ -299,6 +300,7 @@ export default async function PostDetailPage({ params, searchParams }: Props) {
               <div className="mt-4 rounded-xl bg-soft p-3">
                 <p className="mb-2 text-xs font-semibold text-muted">{isOwner ? "내가 쓴 글" : "관리자 메뉴"}</p>
                 <OwnerActions postId={post.id} canRenew={isOwner && publicNow} size="sm" redirectTo={isOwner ? "/mypage" : "/admin/posts"} />
+                {user?.isAdmin && <PostModeration postId={post.id} status={post.status} />}
                 {user?.isAdmin && <PostAdAdmin postId={post.id} ads={adRows} error={adError} />}
                 {isOwner && publicNow && <BadgeKit postId={post.id} origin={siteUrl()} />}
                 {post.extra.exclusive?.method === "survey" && (
