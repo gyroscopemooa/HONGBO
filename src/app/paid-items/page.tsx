@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DUPLICATE_TICKET_PRICE, RENEWAL_TICKET_PRICE } from "@/lib/duplicate-tickets";
 import { ALL_IN_ONE_BUMPS, ALL_IN_ONE_DAYS, ALL_IN_ONE_PRICE, DAILY_BUMPS_MEMBER, MONTHLY_DAYS, MONTHLY_PRICE, POST_LIMIT_ALL_IN_ONE, POST_LIMIT_FREE, POST_LIMIT_MONTHLY } from "@/lib/membership";
+import { REFERRAL_TICKET_PRICE } from "@/lib/referral-tickets";
 
 export const metadata: Metadata = {
   title: "유료 아이템",
@@ -22,6 +23,13 @@ const items = [
     unit: "5회",
     description: "글마다 다시 홍보하기 10회가 무료예요. 무료 횟수를 모두 사용한 글은 이용권으로 다시 홍보할 수 있어요.",
     href: "/duplicate-tickets?item=renewal#renewal",
+  },
+  {
+    name: "추천인 코드 글 허용권",
+    price: REFERRAL_TICKET_PRICE,
+    unit: "1장",
+    description: "추천인·초대·가입 코드나 추천 링크가 들어간 홍보글 1개를 등록할 수 있어요. 등록이 완료되면 1장이 차감돼요.",
+    href: "/paid-items/referral",
   },
 ];
 

@@ -322,7 +322,9 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
   const router = useRouter();
   const [f, setF] = useState<FormState>(() => (post ? postToFormState(post) : EMPTY));
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<{ text: string; login?: boolean; duplicate?: boolean; limit?: boolean; ticketId?: number | null } | null>(null);
+  const [formError, setFormError] = useState<{ text: string; login?: boolean; duplicate?: boolean; limit?: boolean; referral?: boolean; ticketId?: number | null } | null>(null);
+  // 허용권과 중복 등록권이 둘 다 필요한 경우를 위해 선택을 기억합니다.
+  const referralTicket = useRef<number | undefined>(undefined);
   const [pending, start] = useTransition();
   const [busyCount, setBusyCount] = useState(0);
   const [confirmNoImage, setConfirmNoImage] = useState(false);
@@ -446,7 +448,7 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
     }
     setConfirmNoImage(false);
     start(async () => {
-      const r = mode === "edit" && post ? await updatePostAction(post.id, { ...toPayload(f), ...(canManageConsent && initialThreadsConsent !== null && threadsConsent !== initialThreadsConsent ? { threadsConsent } : {}) }) : await createPostAction({ ...toPayload(f), threadsConsent }, ticketId);
+      const r = mode === "edit" && post ? await updatePostAction(post.id, { ...toPayload(f), ...(canManageConsent && initialThreadsConsent !== null && threadsConsent !== initialThreadsConsent ? { threadsConsent } : {}) }, referralTicket.current) : await createPostAction({ ...toPayload(f), threadsConsent }, ticketId, referralTicket.current);
       if (r.ok) {
         if (r.message) window.alert(r.message);
         try {
@@ -459,7 +461,7 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
         return;
       }
       setErrors(r.errors ?? {});
-      setFormError({ text: r.message, login: r.code === "auth", duplicate: r.code === "duplicate", limit: r.code === "post_limit", ticketId: r.ticketId });
+      setFormError({ text: r.message, login: r.code === "auth", duplicate: r.code === "duplicate", limit: r.code === "post_limit", referral: r.code === "referral", ticketId: r.ticketId });
       // 첫 오류 필드로 이동
       requestAnimationFrame(() => {
         const first = document.querySelector<HTMLElement>('[role="alert"]');
@@ -1215,6 +1217,18 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
                   )}
                 </div>
               )}
+              {formError.referral && (
+                formError.ticketId ? (
+                  <button type="button" className="btn btn-primary mt-3 flex w-full !py-4 text-[16px] font-bold" disabled={pending || busyCount > 0}
+                    onClick={() => { referralTicket.current = formError.ticketId ?? undefined; submit(true); }}>
+                    허용권 1장 사용하고 {mode === "edit" ? "저장" : "등록"}
+                  </button>
+                ) : (
+                  <Link href="/paid-items/referral" target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-3 flex w-full !py-4 text-[16px] font-bold">
+                    추천인 코드 글 허용권 구매하기 · 1장 4,900원
+                  </Link>
+                )
+              )}
               {formError.limit && (
                 <Link href="/paid-items" target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-3 flex w-full !py-4 text-[16px] font-bold">
                   유료 아이템 보러가기 · 월간권으로 최대 10개 공개
@@ -1233,7 +1247,7 @@ export function PostForm({ mode, post, canManageConsent = false, initialThreadsC
         )}
 
         <p className="text-sm leading-relaxed text-ink-2">
-          중복 검사에 걸린 글은 중복 등록권 1장으로 추가 등록할 수 있어요. 기존 글을 다시 노출하려면 ‘내 홍보’의 ‘다시 홍보하기’를 이용해주세요.{" "}
+          중복 검사에 걸린 글은 중복 등록권 1장으로 추가 등록할 수 있어요. 기존 글을 다시 노출하려면 ‘내 홍보’의 ‘다시 홍보하기’를 이용해주세요. 추천인·초대 코드가 들어간 글은 추천인 코드 글 허용권이 필요해요.{" "}
           <Link href="/policy#duplicates" target="_blank" className="font-semibold underline">중복 게시·도배 기준</Link>
         </p>
 

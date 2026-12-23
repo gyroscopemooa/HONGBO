@@ -15,15 +15,26 @@ import { isDuplicatePost } from "@/lib/post-duplicates";
 import { createDuplicatePost } from "@/lib/store/supabase";
 import { supabaseConfigured } from "@/lib/env";
 import { getPostLimit, POST_LIMIT_FREE } from "@/lib/membership";
+import { findReferral } from "@/lib/referral";
+import { availableReferralTicket, claimReferralTicket, finishReferralTicket, hasReferralTicketPost } from "@/lib/referral-tickets";
 
 export type ActionResult =
   | { ok: true; id?: number; message?: string }
-  | { ok: false; message: string; errors?: FieldErrors; code?: "auth" | "duplicate" | "post_limit" | "renewal_ticket" | "confirm_renewal"; ticketId?: number | null };
+  | { ok: false; message: string; errors?: FieldErrors; code?: "auth" | "duplicate" | "post_limit" | "referral" | "renewal_ticket" | "confirm_renewal"; ticketId?: number | null };
 
 const NEED_LOGIN: ActionResult = { ok: false, message: "로그인이 필요해요.", code: "auth" };
 
+async function needReferralTicket(userId: string, hit: string): Promise<ActionResult> {
+  return {
+    ok: false,
+    code: "referral",
+    ticketId: await availableReferralTicket(userId),
+    message: `추천인·초대 코드 홍보는 바로 등록할 수 없어요. (감지된 표현: "${hit}") 해당 내용을 지우거나, 추천인 코드 글 허용권 1장을 사용해주세요.`,
+  };
+}
+
 /** 홍보글 등록 */
-export async function createPostAction(raw: unknown, ticketId?: number): Promise<ActionResult> {
+export async function createPostAction(raw: unknown, ticketId?: number, referralTicketId?: number): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!user) return NEED_LOGIN;
   if (user.status === "blocked") return { ok: false, message: "작성이 제한된 계정이에요. 문의하기로 연락해주세요." };
@@ -43,6 +54,8 @@ export async function createPostAction(raw: unknown, ticketId?: number): Promise
   if ((await store.countAuthorPostsSince(user.id, oneDay)) >= LIMITS.postsPerDay) {
     return { ok: false, message: `하루에 등록할 수 있는 홍보글(${LIMITS.postsPerDay}개)을 모두 사용했어요.` };
   }
+  const referral = user.isAdmin ? null : findReferral(parsed.data);
+  if (referral && typeof referralTicketId !== "number") return needReferralTicket(user.id, referral);
   const duplicate = await store.findActiveDuplicate(user.id, parsed.data);
   // 동시 공개 한도: 새 글 등록에만 적용한다. 기존 글은 숨기거나 지우지 않는다. 중복 등록권으로 올리는 글은 무료 계정에서 1개를 더 허용한다.
   if (!user.isAdmin) {
@@ -57,13 +70,22 @@ export async function createPostAction(raw: unknown, ticketId?: number): Promise
       };
     }
   }
-  let postId: number | null;
-  if (duplicate && supabaseConfigured() && typeof ticketId === "number" && Number.isSafeInteger(ticketId) && ticketId > 0) {
-    postId = await createDuplicatePost(user.id, parsed.data, postExpiryFromNow(), ticketId);
-  } else if (duplicate) {
-    postId = null;
-  } else {
-    postId = (await store.createPost(user.id, parsed.data, postExpiryFromNow())).id;
+  const useDuplicateTicket = !!duplicate && supabaseConfigured() && typeof ticketId === "number" && Number.isSafeInteger(ticketId) && ticketId > 0;
+  // 허용권은 실제로 글이 만들어지는 경우에만 사용합니다.
+  const claimed = referral && (!duplicate || useDuplicateTicket) ? referralTicketId! : null;
+  if (claimed !== null && !(await claimReferralTicket(user.id, claimed))) return needReferralTicket(user.id, referral!);
+  let postId: number | null = null;
+  try {
+    if (useDuplicateTicket) {
+      postId = await createDuplicatePost(user.id, parsed.data, postExpiryFromNow(), ticketId!);
+    } else if (!duplicate) {
+      postId = (await store.createPost(user.id, parsed.data, postExpiryFromNow())).id;
+    }
+  } finally {
+    if (claimed !== null) {
+      try { await finishReferralTicket(claimed, postId); }
+      catch (error) { console.error("referral ticket update failed", claimed, postId, error); }
+    }
   }
   if (postId === null) {
     return {
@@ -86,7 +108,7 @@ export async function createPostAction(raw: unknown, ticketId?: number): Promise
 }
 
 /** 홍보글 수정 (작성자 본인 또는 관리자) */
-export async function updatePostAction(id: number, raw: unknown): Promise<ActionResult> {
+export async function updatePostAction(id: number, raw: unknown, referralTicketId?: number): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!user) return NEED_LOGIN;
   const post = await store.getPost(id);
@@ -111,6 +133,15 @@ export async function updatePostAction(id: number, raw: unknown): Promise<Action
       ok: false,
       message: "같은 홍보 대상 또는 내용의 다른 공개 글이 있어요. 내 홍보에서 기존 글을 확인해주세요.",
     };
+  }
+
+  // 수정으로 추천인 코드를 새로 넣는 것도 막습니다. 이미 허용권을 쓴 글과 기존에 있던 글은 그대로 수정할 수 있어요.
+  const referral = user.isAdmin || findReferral(post) ? null : findReferral(parsed.data);
+  if (referral && !(await hasReferralTicketPost(id))) {
+    if (typeof referralTicketId !== "number" || !(await claimReferralTicket(user.id, referralTicketId))) {
+      return needReferralTicket(user.id, referral);
+    }
+    await finishReferralTicket(referralTicketId, id);
   }
 
   await store.updatePost(id, parsed.data);

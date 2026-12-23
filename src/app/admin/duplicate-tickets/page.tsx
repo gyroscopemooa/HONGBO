@@ -5,6 +5,8 @@ import { approveDuplicateTicket, approveRenewalTicket } from "@/app/duplicate-ti
 import { approveMembership, refundMembership, rejectMembership } from "@/app/paid-items/all-in-one/actions";
 import { membershipOrders, PLAN_DEPOSITOR_PREFIX, type MembershipPlan } from "@/lib/membership";
 import { formatDate } from "@/lib/utils";
+import { approveReferralTicket } from "@/app/paid-items/referral/actions";
+import { referralTickets } from "@/lib/referral-tickets";
 
 export default async function AdminDuplicateTicketsPage() {
   await requireAdmin();
@@ -15,6 +17,9 @@ export default async function AdminDuplicateTicketsPage() {
   const { data: renewals, error: renewalError } = await renewalTickets().select("id, amount_won")
     .is("approved_at", null).order("id");
   if (renewalError) throw renewalError;
+  const { data: referrals, error: referralError } = await referralTickets().select("id, amount_won")
+    .is("approved_at", null).order("id");
+  if (referralError && referralError.code !== "PGRST205" && referralError.code !== "42P01") throw referralError;
   const { data: orders, error: orderError } = await membershipOrders()
     .select("id, plan, user_id, amount_won, approved_at, starts_at, ends_at, bump_quota, bump_used, rejected_at, refunded_at")
     .is("rejected_at", null).order("id", { ascending: false }).limit(50);
@@ -51,6 +56,15 @@ export default async function AdminDuplicateTicketsPage() {
         <form key={ticket.id} action={approveDuplicateTicket} className="flex flex-wrap items-center gap-3 rounded-xl border border-line p-3">
           <input type="hidden" name="id" value={ticket.id} />
           <span>입금자명 중복{ticket.id} · {ticket.amount_won.toLocaleString("ko-KR")}원</span>
+          <button className="btn btn-outline btn-sm">입금 확인 및 1장 지급</button>
+        </form>
+      ))}
+      <h2 className="text-xl font-bold">추천인 코드 글 허용권 입금 확인</h2>
+      {!referrals?.length && <p>입금 확인 대기 건이 없어요.</p>}
+      {referrals?.map((ticket) => (
+        <form key={ticket.id} action={approveReferralTicket} className="flex flex-wrap items-center gap-3 rounded-xl border border-line p-3">
+          <input type="hidden" name="id" value={ticket.id} />
+          <span>입금자명 추천{ticket.id} · {ticket.amount_won.toLocaleString("ko-KR")}원</span>
           <button className="btn btn-outline btn-sm">입금 확인 및 1장 지급</button>
         </form>
       ))}
