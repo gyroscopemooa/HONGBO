@@ -45,3 +45,10 @@ test("본문 블록도 검사하고 전용 할인코드 값은 제외한다", ()
   assert.ok(findReferral(post("소개", { extra: { bodyBlocks: [{ value: "초대 코드" }] } })));
   assert.equal(findReferral(post("소개", { extra: { exclusive: { code: "추천인코드" } } })), null);
 });
+
+test("더홍보 전용 코드 글은 안내 문구를 허용하되 개인 추천 링크는 막는다", () => {
+  const extra = { exclusive: { method: "code", code: "THEHONGBO", how: "추천인 코드를 넣어주세요" } };
+  assert.equal(findReferral(post("모집합니다", { extra })), null);
+  assert.ok(findReferral(post("https://example.com/invite?i=abc", { extra })));
+  assert.ok(findReferral(post("추천인 코드 입력", { extra: { exclusive: { method: "code", code: "ABC123" } } })));
+});

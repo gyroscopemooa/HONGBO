@@ -1,7 +1,7 @@
 import type { PostInput } from "./types";
 
 /** 추천인·초대·가입 코드 유도 글 판별. 할인코드·QR코드 같은 일반 "코드"는 막지 않습니다. */
-const PATTERNS: RegExp[] = [
+const WORD_PATTERNS: RegExp[] = [
   // "추천 인기", "추천인테리어" 같은 일반 표현은 제외
   /추천인(?!기|테리|원|정|증|생|상|\s*(성함|이름))/,
   /추천\s+인\s*(코드|아이디|입력)/,
@@ -15,6 +15,10 @@ const PATTERNS: RegExp[] = [
   /초대장\s*나눔/,
   // "이 링크로 가입하면 저도 혜택을 받아요" 같은 대가 안내
   /(이|위|아래)\s*(링크|코드)[^.\n]{0,30}(저|제|작성자)[^.\n]{0,15}(혜택|적립|보상|포인트|리워드|수익|수수료|커미션)/,
+];
+
+/** 개인 추천·초대 링크. 더홍보 전용 코드 글에서도 막습니다. */
+const LINK_PATTERNS: RegExp[] = [
   // 초대 주소 (디스코드 모임 초대는 제외)
   /(?<!discord\.com|discordapp\.com)\/invite(?=[\/?#])/i,
   // 주소에 붙은 추천인 값
@@ -32,9 +36,13 @@ export function findReferral(input: PostInput): string | null {
     else if (value && typeof value === "object") Object.entries(value).forEach(([k, v]) => walk(v, k));
   };
   walk(input);
+  // "더홍보 보고 왔어요" 용 전용 코드(예: THEHONGBO)를 받는 글은 코드 안내 문구를 허용
+  const exclusive = input.extra?.exclusive;
+  const fromHongbo = exclusive?.method === "code" && /hongbo|더\s*홍보/i.test(exclusive.code ?? "");
+  const patterns = fromHongbo ? LINK_PATTERNS : [...WORD_PATTERNS, ...LINK_PATTERNS];
   for (const text of texts) {
     const clean = text.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g, "");
-    for (const pattern of PATTERNS) {
+    for (const pattern of patterns) {
       const hit = clean.match(pattern);
       if (hit) return hit[0].trim();
     }
