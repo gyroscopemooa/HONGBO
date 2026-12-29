@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
+import { listBrags } from "@/lib/brags";
 import { listHeroAds } from "@/lib/hero-ad-store";
 import { store } from "@/lib/store";
 
@@ -11,10 +12,11 @@ export const metadata: Metadata = {
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
-  const [stats, pendingAds, pendingHero] = await Promise.all([
+  const [stats, pendingAds, pendingHero, pendingBrags] = await Promise.all([
     store.stats(),
     store.listAds({ status: "requested" }).then((l) => l.length, () => 0),
     listHeroAds({ status: "requested" }).then((l) => l.length, () => 0),
+    listBrags("pending").then((l) => l.length, () => 0),
   ]);
   const links: Array<[string, string, number?]> = [
     ["/admin", "대시보드"],
@@ -30,6 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ["/admin/ads", "광고", pendingAds],
     ["/admin/hero-ads", "슬라이드 광고", pendingHero],
     ["/admin/banners", "배너"],
+    ["/admin/brags", "성과 자랑", pendingBrags],
     ["/admin/notices", "공지"],
   ];
   return (

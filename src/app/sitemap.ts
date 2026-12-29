@@ -22,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...SERVICE_GUIDES.map(g => ({ url: `${base}/service-guides/${g.slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
     ...GENERAL_SERVICE_FIELDS.map(field => ({ url: `${base}${serviceFieldHref(field)}`, changeFrequency: "weekly" as const, priority: 0.7 })),
     { url: `${base}/community`, changeFrequency: "daily", priority: 0.8 },
+    { url: `${base}/brag`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${base}/play`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/play/dates`, lastModified: new Date("2026-11-11T00:00:00+09:00"), changeFrequency: "weekly", priority: 0.7 },
     { url: `${base}/play/archive`, changeFrequency: "weekly", priority: 0.5 },

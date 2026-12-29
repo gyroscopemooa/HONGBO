@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ExclusiveStrip } from "@/components/ExclusiveStrip";
+import { HomeBrags } from "@/components/HomeBrags";
 import { TopAds } from "@/components/TopAds";
 import { ListView } from "@/components/ListView";
 import { buildHref, parseListParams, type SearchParams } from "@/lib/listing";
@@ -21,7 +22,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 export default async function PostsPage({ searchParams }: Props) {
   const params = parseListParams(await searchParams);
   const heading = params.sort === "weekly" ? "최근 7일 인기 홍보글" : params.sort === "popular" ? "누적 인기 홍보글" : params.sort === "published" ? "최신 홍보글" : "전체 홍보글";
-  return (
+  const list = (
     <ListView
       basePath="/posts"
       params={params}
@@ -37,5 +38,11 @@ export default async function PostsPage({ searchParams }: Props) {
         ) : undefined
       }
     />
+  );
+  return (
+    <>
+      {params.page === 1 && params.sort === "latest" && !params.q && <HomeBrags />}
+      {list}
+    </>
   );
 }
