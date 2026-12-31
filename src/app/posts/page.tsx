@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { ExclusiveStrip } from "@/components/ExclusiveStrip";
 import { HomeBrags } from "@/components/HomeBrags";
 import { TopAds } from "@/components/TopAds";
@@ -32,8 +33,8 @@ export default async function PostsPage({ searchParams }: Props) {
       top={
         params.page === 1 && params.sort === "latest" ? (
           <>
-            <TopAds />
-            <ExclusiveStrip />
+            <Suspense fallback={null}><TopAds /></Suspense>
+            <Suspense fallback={null}><ExclusiveStrip /></Suspense>
           </>
         ) : undefined
       }
@@ -41,7 +42,7 @@ export default async function PostsPage({ searchParams }: Props) {
   );
   return (
     <>
-      {params.page === 1 && params.sort === "latest" && !params.q && <HomeBrags />}
+      {params.page === 1 && params.sort === "latest" && !params.q && <Suspense fallback={null}><HomeBrags /></Suspense>}
       {list}
     </>
   );
