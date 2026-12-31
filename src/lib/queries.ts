@@ -4,6 +4,7 @@ import { PROMOTION_WRITING_GUIDE_ID } from "./promotion-writing-guide";
 import { AD_PREMIUM_SLOTS, HOUSE_AD_POST_ID, bannerAvailability, shuffle } from "./ads";
 import { LIMITS } from "./constants";
 import { store } from "./store";
+import { readWithin, optionalRead } from "./public-read";
 import type { AdCreative, Post } from "./types";
 
 /** 공개 인기순은 누적 유효 조회 + 외부 클릭 × 3으로 항상 정렬합니다. */
@@ -109,24 +110,24 @@ export function pinSecond(list: Post[], pinned: Post | null | undefined): Post[]
 }
 
 export async function getHomeData() {
-  const [core, ads] = await Promise.all([homeCore.get(), homeAds.get()]);
+  const [core, ads] = await Promise.all([homeCore.get(), optionalRead("home.ads", homeAds.get, { premium: [], adBanners: { items: [], free: bannerAvailability([], true), paid: bannerAvailability([], false) }, pinnedBanner: null })]);
   return { ...core, ...ads };
 }
 
 async function loadHomeCore() {
   const [popular, latest, published, side, strip, notices, exclusive, weekly, guide] = await Promise.all([
-    getPopularPosts(22),
-    store.listPosts({ publicOnly: true, sort: "latest", pageSize: 20, includeTotal: false }),
-    store.listPosts({ publicOnly: true, sort: "published", pageSize: 20, includeTotal: false }),
-    store.listBanners({ activeOnly: true, placement: "side" }),
-    store.listBanners({ activeOnly: true, placement: "strip" }),
-    store.listNotices(5),
-    store.listPosts({ publicOnly: true, benefit: "exclusive", sort: "latest", page: 1, pageSize: 10 }),
-    store.listPosts({ publicOnly: true, sort: "weekly", pageSize: 22 }).catch(() => null),
-    store.getPost(PROMOTION_WRITING_GUIDE_ID).catch(() => null),
+    optionalRead("home.popular", () => getPopularPosts(22), []),
+    readWithin("home.latest", () => store.listPosts({ publicOnly: true, sort: "latest", pageSize: 20, includeTotal: false })),
+    optionalRead("home.published", () => store.listPosts({ publicOnly: true, sort: "published", pageSize: 20, includeTotal: false }), null),
+    optionalRead("home.side-banners", () => store.listBanners({ activeOnly: true, placement: "side" }), []),
+    optionalRead("home.strip-banners", () => store.listBanners({ activeOnly: true, placement: "strip" }), []),
+    optionalRead("home.notices", () => store.listNotices(5), []),
+    optionalRead("home.exclusive", () => store.listPosts({ publicOnly: true, benefit: "exclusive", sort: "latest", page: 1, pageSize: 10 }), { items: [], total: 0 }),
+    optionalRead("home.weekly", () => store.listPosts({ publicOnly: true, sort: "weekly", pageSize: 22 }), null),
+    optionalRead("home.guide", () => store.getPost(PROMOTION_WRITING_GUIDE_ID), null),
   ]);
   const guideOk = guide && isPostPublic(guide) ? guide : null;
-  return { popular, weekly: weekly?.items ?? null, latest: pinSecond(latest.items, guideOk), published: published.items, sideBanners: side, stripBanners: strip, notices, exclusive };
+  return { popular, weekly: weekly?.items ?? null, latest: pinSecond(latest.items, guideOk), published: published?.items ?? [], sideBanners: side, stripBanners: strip, notices, exclusive };
 }
 
 async function loadHomeAds() {
