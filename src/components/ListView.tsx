@@ -7,6 +7,7 @@ import { buildHref, type ListParams } from "@/lib/listing";
 import { getPopularPosts, isPostPublic } from "@/lib/queries";
 import { PROMOTION_WRITING_GUIDE_ID } from "@/lib/promotion-writing-guide";
 import { store } from "@/lib/store";
+import { readWithin, optionalRead } from "@/lib/public-read";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "./EmptyState";
 import { Pagination } from "./Pagination";
@@ -59,7 +60,7 @@ export async function ListView({
   const sale = category === "products" ? params.sale : undefined;
   const hasPriceFilter = isServiceCategory(category);
   const [result, guide] = await Promise.all([
-    store.listPosts({
+    readWithin("posts.list", () => store.listPosts({
       publicOnly: true,
       excludeIds: showWritingGuide ? [PROMOTION_WRITING_GUIDE_ID] : undefined,
       category,
@@ -74,8 +75,8 @@ export async function ListView({
       popularMode: params.sort === "popular" ? "score" : undefined,
       page: params.page,
       pageSize: PAGE_SIZE,
-    }),
-    showWritingGuide ? store.getPost(PROMOTION_WRITING_GUIDE_ID) : null,
+    })),
+    showWritingGuide ? optionalRead("posts.guide", () => store.getPost(PROMOTION_WRITING_GUIDE_ID), null) : null,
   ]);
   const publicGuide = guide && isPostPublic(guide) ? guide : null;
   // 기존 홍보글의 순서와 페이지별 노출 수를 보존합니다.
@@ -104,7 +105,7 @@ export async function ListView({
     cn("block rounded-md px-3 py-2 text-sm leading-5 hover:bg-soft focus-visible:outline focus-visible:outline-2", active ? "bg-soft font-bold text-ink" : "text-ink-2");
 
   // 결과가 없을 때 사이트가 끊겨 보이지 않도록 인기 홍보를 대신 보여줍니다.
-  const fallback = total === 0 && params.sort !== "weekly" ? (await getPopularPosts(5)).filter((p) => !category || p.category !== category).slice(0, 5) : [];
+  const fallback = total === 0 && params.sort !== "weekly" ? (await optionalRead("posts.fallback", () => getPopularPosts(5), [])).filter((p) => !category || p.category !== category).slice(0, 5) : [];
 
   return (
     <div className="wrap py-6 sm:py-8">
