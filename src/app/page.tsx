@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { optionalRead } from "@/lib/public-read";
 import Link from "next/link";
 import { ChevronRight, Flame, Siren } from "lucide-react";
 import { AdBanner } from "@/components/AdBanner";
@@ -63,11 +65,11 @@ export default async function HomePage() {
   // 홈 핵심 데이터와 하단 게시판을 동시에 불러옵니다.
   const [{ popular, weekly, latest, published, sideBanners, stripBanners, notices, premium, adBanners, pinnedBanner, exclusive }, reviewBoard, communityBoard, meetupBoard, heroAdRows] = await Promise.all([
     getHomeData(),
-    edgePublicCache("home-reviews-preview-v1", 300, loadHomeReviews, homeReviews.get).catch(() => []),
-    edgePublicCache("home-community-preview-v1", 300, loadHomeCommunity, homeCommunity.get).catch(() => []),
-    edgePublicCache("home-meetups-preview-v1", 300, loadHomeMeetups, homeMeetups.get).catch(() => []),
+    optionalRead("home.reviews", () => edgePublicCache("home-reviews-preview-v1", 300, loadHomeReviews, homeReviews.get), []),
+    optionalRead("home.community", () => edgePublicCache("home-community-preview-v1", 300, loadHomeCommunity, homeCommunity.get), []),
+    optionalRead("home.meetups", () => edgePublicCache("home-meetups-preview-v1", 300, loadHomeMeetups, homeMeetups.get), []),
     // 슬라이드 광고 테이블이 아직 없어도 홈은 정상 표시합니다.
-    homeHeroAds.get().catch(() => []),
+    optionalRead("home.hero-ads", homeHeroAds.get, []),
   ]);
   // 홈 슬라이드도 요청마다 섞어 고객 광고마다 첫 노출 기회를 동일하게 부여합니다.
   const heroAds: HeroAdView[] = shuffle(heroAdRows.filter(a => isHeroLive(a))).map((a) => ({
@@ -141,7 +143,7 @@ export default async function HomePage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <h1 className="sr-only">{SITE.name} - 앱·사이트·가게·상품을 마음껏 무료로 홍보하는 홍보 사이트</h1>
-      <HomeBrags />
+      <Suspense fallback={null}><HomeBrags /></Suspense>
       <section aria-label="배너" className="wrap pt-3">
         <BannerSlider
           count={bannerCount}
