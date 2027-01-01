@@ -16,7 +16,7 @@ const homeBrags = timedPublicCache(45_000, loadBounded);
 export async function HomeBrags() {
   // 테이블이 아직 없거나 조회에 실패해도 첫 화면은 정상 표시합니다.
   const items = await optionalRead("brags.section", () => edgePublicCache("home-brags-v1", 60, loadBounded, homeBrags.get), [], 2500);
-  // 상단의 얇은 바는 계속 돌고, 형광 글자는 페이지를 열 때 화면 위에 잠깐 뜹니다.
+  // 상단의 얇은 바는 계속 돌고, 폭죽 글씨는 페이지를 열 때 화면 위에 잠깐 뜹니다.
   return (
     <>
       <BragBar items={items} />

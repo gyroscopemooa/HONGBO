@@ -2,19 +2,19 @@
 
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
+import { BragFireworks } from "./BragFireworks";
 
 export type BragView = { id: string; name: string; subject: string; message: string; link: string | null };
 
 const FIRST_MS = 500;
-const SHOW_MS = 3000;
+const SHOW_MS = 3600;
 const LEAVE_MS = 400;
 const GAP_MS = 800;
 const MAX_PER_VISIT = 5;
 
-const NEON = ["#39ff14", "#ff2bd6", "#fff200", "#00f0ff", "#ff7a00"];
 
-/** 글자를 하나씩 형광색으로 튀어나오게 합니다. 단어 중간에서는 줄이 바뀌지 않게 묶습니다. */
-function NeonText({ text, offset = 0 }: { text: string; offset?: number }) {
+/** 글자에 하나씩 불이 붙듯 켜지게 합니다. 단어 중간에서는 줄이 바뀌지 않게 묶습니다. */
+function PastelText({ text, offset = 0 }: { text: string; offset?: number }) {
   const starts: number[] = [];
   const words = text.split(" ");
   words.reduce((n, word) => {
@@ -31,7 +31,7 @@ function NeonText({ text, offset = 0 }: { text: string; offset?: number }) {
               {Array.from(word).map((ch, c) => {
                 const n = starts[w] + c;
                 return (
-                  <span key={c} className="hb-neon-char" style={{ color: NEON[n % NEON.length], animationDelay: `${n * 35}ms` }}>
+                  <span key={c} className="hb-spark-char" style={{ animationDelay: `${n * 45}ms` }}>
                     {ch}
                   </span>
                 );
@@ -45,7 +45,7 @@ function NeonText({ text, offset = 0 }: { text: string; offset?: number }) {
 }
 
 /**
- * 승인된 성과 자랑을 배경 없이 형광 글자만 화면 위에 잠깐 띄웁니다.
+ * 승인된 성과 자랑을 배경 없이 폭죽과 빛나는 글씨를 화면 위에 잠깐 띄웁니다.
  * 글자 밖은 그대로 누를 수 있고, 한 번 열 때 최근 5건까지만 보여준 뒤 사라집니다.
  */
 export function BragTicker({ items }: { items: BragView[] }) {
@@ -72,14 +72,14 @@ export function BragTicker({ items }: { items: BragView[] }) {
 
   const body = item && (
     <>
-      <span className="block text-[15px] font-black">
-        <NeonText text="🏆 성과 자랑" />
+      <span className="hb-glow-cyan block text-[15px] font-black">
+        <PastelText text="🏆 성과 자랑" />
       </span>
-      <span className="mt-1 block text-[28px] font-black leading-tight tracking-[-0.03em] sm:text-[40px]">
-        <NeonText text={item.message} offset={2} />
+      <span className="hb-glow-gold mt-1 block text-[28px] font-black leading-tight tracking-[-0.03em] sm:text-[40px]">
+        <PastelText text={item.message} offset={2} />
       </span>
-      <span className="mt-1.5 block text-[16px] font-black sm:text-[19px]">
-        <NeonText text={`${item.name} 님 · ${item.subject}`} offset={4} />
+      <span className="hb-glow-pink mt-1.5 block text-[16px] font-black sm:text-[19px]">
+        <PastelText text={`${item.name} 님 · ${item.subject}`} offset={4} />
       </span>
     </>
   );
@@ -87,12 +87,15 @@ export function BragTicker({ items }: { items: BragView[] }) {
   return (
     <>
       {item && (
-        <div className="pointer-events-none fixed inset-x-0 top-[96px] z-[60] flex justify-center px-4 sm:top-[130px]">
+        <div className="pointer-events-none fixed inset-x-0 top-[60px] z-[60] flex h-[360px] items-center justify-center px-4 sm:top-[76px]">
+          <div key={`fx-${item.id}`} className={`hb-night absolute inset-y-0 left-1/2 w-[max(150vw,900px)] max-w-[900px] min-w-[620px] -translate-x-1/2 ${phase === "out" ? "hb-brag-out" : ""}`}>
+            <BragFireworks />
+          </div>
           <div
             key={item.id}
             role="status"
             aria-label="성과 자랑"
-            className={`hb-neon flex max-w-[640px] flex-col items-center gap-3 break-all text-center ${phase === "out" ? "hb-brag-out" : ""}`}
+            className={`relative flex max-w-[640px] flex-col items-center gap-3 break-all text-center ${phase === "out" ? "hb-brag-out" : ""}`}
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
             onFocus={() => setPaused(true)}
@@ -103,7 +106,7 @@ export function BragTicker({ items }: { items: BragView[] }) {
             ) : (
               <div className="pointer-events-auto">{body}</div>
             )}
-            <Link href="/brag" className="pointer-events-auto text-[15px] font-black underline underline-offset-4" style={{ color: NEON[0] }}>
+            <Link href="/brag" className="pointer-events-auto text-[15px] font-black underline underline-offset-4" style={{ color: "#fff1c2" }}>
               나도 성과 자랑하기 →
             </Link>
           </div>

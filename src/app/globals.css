@@ -314,30 +314,45 @@
   }
 }
 
-/* 성과 자랑: 배경 없이 형광 글자만 주루룩 튀어나왔다가 금방 사라집니다. */
-@keyframes hb-neon-pop {
-  0% { opacity: 0; transform: translateX(60px) scale(1.8); }
-  70% { opacity: 1; transform: translateX(-3px) scale(0.95); }
-  100% { opacity: 1; transform: none; }
+/* 성과 자랑: 가장자리가 투명한 밤하늘 위에 폭죽이 터지고 글씨가 빛납니다. */
+@keyframes hb-night-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes hb-spark-in {
+  0% { opacity: 0; transform: scale(1.7); filter: brightness(2.5) blur(4px); }
+  60% { opacity: 1; filter: brightness(1.8) blur(0); }
+  100% { opacity: 1; transform: none; filter: brightness(1); }
 }
 @keyframes hb-brag-out {
-  to { opacity: 0; transform: translateY(-30px) scale(1.08); }
+  to { opacity: 0; transform: scale(1.04); filter: blur(5px); }
 }
-/* 흰 화면에서도 형광색이 읽히도록 글자에만 얇은 진한 테두리를 둡니다. */
-.hb-neon {
-  -webkit-text-stroke: 4px #14141c;
-  paint-order: stroke fill;
-  text-shadow: 0 0 14px rgba(20, 20, 28, 0.35);
+.hb-night {
+  background: radial-gradient(closest-side, rgba(10, 12, 44, 0.96), rgba(14, 16, 56, 0.92) 62%, rgba(20, 22, 70, 0));
+  animation: hb-night-in 0.35s ease-out both;
 }
-.hb-neon-char {
+.hb-spark-char {
   display: inline-block;
-  animation: hb-neon-pop 0.35s ease-out both;
+  animation: hb-spark-in 0.55s ease-out both;
+}
+.hb-glow-gold {
+  color: #fff8dc;
+  text-shadow: 0 0 4px #ffe08a, 0 0 12px #ffb52e, 0 0 28px #ff8a00, 0 0 2px #7a4300;
+}
+.hb-glow-cyan {
+  color: #eaffff;
+  text-shadow: 0 0 6px #5ee7ff, 0 0 18px #1c9dff;
+}
+.hb-glow-pink {
+  color: #fff0f7;
+  text-shadow: 0 0 6px #ff7ab8, 0 0 18px #ff2f8e;
 }
 .hb-brag-out {
   animation: hb-brag-out 0.4s ease-in forwards;
 }
 @media (prefers-reduced-motion: reduce) {
-  .hb-neon-char,
+  .hb-night,
+  .hb-spark-char,
   .hb-brag-out {
     animation: none;
   }
