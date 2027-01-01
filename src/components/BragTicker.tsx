@@ -11,6 +11,18 @@ const SHOW_MS = 3600;
 const LEAVE_MS = 400;
 const GAP_MS = 800;
 const MAX_PER_VISIT = 5;
+const HIDE_KEY = "hb_brag_hide";
+
+const today = () => new Date().toLocaleDateString("sv-SE");
+
+/** 저장소를 쓸 수 없는 브라우저에서는 그냥 보여줍니다. */
+function hiddenToday() {
+  try {
+    return localStorage.getItem(HIDE_KEY) === today();
+  } catch {
+    return false;
+  }
+}
 
 
 /** 글자에 하나씩 불이 붙듯 켜지게 합니다. 단어 중간에서는 줄이 바뀌지 않게 묶습니다. */
@@ -58,7 +70,8 @@ export function BragTicker({ items }: { items: BragView[] }) {
     if (index >= count || (phase === "in" && paused)) return;
     const delay = phase === "in" ? SHOW_MS : phase === "out" ? LEAVE_MS : index === 0 ? FIRST_MS : GAP_MS;
     const t = setTimeout(() => {
-      if (phase === "wait") setPhase("in");
+      if (phase === "wait" && hiddenToday()) setIndex(count);
+      else if (phase === "wait") setPhase("in");
       else if (phase === "in") setPhase("out");
       else {
         setPhase("wait");
@@ -67,6 +80,16 @@ export function BragTicker({ items }: { items: BragView[] }) {
     }, delay);
     return () => clearTimeout(t);
   }, [count, index, phase, paused]);
+
+  const hideToday = () => {
+    try {
+      localStorage.setItem(HIDE_KEY, today());
+    } catch {
+      /* 저장하지 못해도 지금 화면에서는 닫습니다. */
+    }
+    setPhase("wait");
+    setIndex(count);
+  };
 
   const item = phase !== "wait" && index < count ? items[index] : null;
 
@@ -109,6 +132,9 @@ export function BragTicker({ items }: { items: BragView[] }) {
             <Link href="/brag" className="pointer-events-auto text-[15px] font-black underline underline-offset-4" style={{ color: "#fff1c2" }}>
               나도 성과 자랑하기 →
             </Link>
+            <button type="button" onClick={hideToday} className="pointer-events-auto rounded-full border border-white/30 bg-black/40 px-3.5 py-1.5 text-[12.5px] font-bold text-white/85 hover:bg-black/60">
+              오늘 하루 안 보기
+            </button>
           </div>
         </div>
       )}
