@@ -122,7 +122,7 @@ async function loadHomeCore() {
     optionalRead("home.side-banners", () => store.listBanners({ activeOnly: true, placement: "side" }), []),
     optionalRead("home.strip-banners", () => store.listBanners({ activeOnly: true, placement: "strip" }), []),
     optionalRead("home.notices", () => store.listNotices(5), []),
-    optionalRead("home.exclusive", () => store.listPosts({ publicOnly: true, benefit: "exclusive", sort: "latest", page: 1, pageSize: 10 }), { items: [], total: 0 }),
+    optionalRead("home.exclusive", () => store.listPosts({ publicOnly: true, benefit: "exclusive", sort: "latest", page: 1, pageSize: 50 }), { items: [], total: 0 }),
     optionalRead("home.weekly", () => store.listPosts({ publicOnly: true, sort: "weekly", pageSize: 22 }), null),
     optionalRead("home.guide", () => store.getPost(PROMOTION_WRITING_GUIDE_ID), null),
   ]);

@@ -86,7 +86,7 @@ export function ExclusiveSlider({ wrap, initialCards, initialTotal }: { wrap: bo
           <button type="button" aria-label="다음 전용 이벤트" disabled={!canNext} onClick={() => move(1)} className="flex size-8 items-center justify-center rounded-full border border-line hover:text-brand disabled:opacity-40"><ChevronRight size={17} aria-hidden /></button>
         </div>
       </div>
-      <ul ref={list} onScroll={update} tabIndex={0} aria-label="최신순 전용 이벤트 목록" aria-busy={loading} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 pt-1 sm:gap-4 [&>li]:shrink-0 [&>li]:snap-start [&>li]:basis-[calc((100%-12px)/2.2)] sm:[&>li]:basis-[calc((100%-32px)/3)] lg:[&>li]:basis-[calc((100%-48px)/4)] xl:[&>li]:basis-[calc((100%-64px)/5)]">
+      <ul ref={list} onScroll={update} tabIndex={0} aria-label="전용 이벤트 목록" aria-busy={loading} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 pt-1 sm:gap-4 [&>li]:shrink-0 [&>li]:snap-start [&>li]:basis-[calc((100%-12px)/2.2)] sm:[&>li]:basis-[calc((100%-32px)/3)] lg:[&>li]:basis-[calc((100%-48px)/4)] xl:[&>li]:basis-[calc((100%-64px)/5)]">
         {cards.map(card => <li key={card.id}>{card.node}</li>)}
         {hasMore && <li ref={sentinel} className="flex min-h-40 items-center justify-center"><button type="button" disabled={loading} onClick={() => void loadMore()} className="btn btn-outline text-sm">{loading ? "불러오는 중…" : error ? "다시 불러오기" : "다음 혜택 보기"}</button></li>}
       </ul>
